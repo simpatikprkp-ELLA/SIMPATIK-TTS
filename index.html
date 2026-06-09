@@ -1,0 +1,3961 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMPATIK - Kabupaten Timor Tengah Selatan</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SIMPATIK">
+
+    <style>
+        :root {
+            --bg-main: #f0f4f8;
+            --bg-card: #ffffff;
+            --bg-hover: #e2e8f0;
+            --accent-primary: #1e3a8a;
+            --accent-light: #dbeafe;
+            --text-main: #1e293b;
+            --text-muted: #475569;
+            --border-color: #cbd5e1;
+            
+            /* WARNA INDIKATOR */
+            --color-berat: #dc2626;   /* Merah */
+            --color-sedang: #d97706;  /* Kuning/Oranye */
+            --color-ringan: #16a34a;  /* Hijau */
+
+            --status-belum: #64748b;
+            --status-sedang: #2563eb;
+            --status-sudah: #059669;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mobile-header {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 999;
+            align-items: center;
+            padding: 0 16px;
+            justify-content: space-between;
+        }
+
+        .menu-toggle {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            color: var(--text-main);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .menu-toggle:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .mobile-brand {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--accent-primary);
+            letter-spacing: 0.5px;
+        }
+
+        aside {
+            width: 260px;
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            z-index: 1001;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 0 8px 24px 8px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .brand i {
+            font-size: 26px;
+            color: var(--accent-primary);
+            background: var(--accent-light);
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .brand-text h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--accent-primary);
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+        }
+
+        .nav-btn:hover {
+            color: var(--text-main);
+            background-color: var(--bg-hover);
+        }
+
+        .nav-btn.active {
+            color: var(--accent-primary);
+            background-color: var(--accent-light);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            justify-content: space-around;
+            padding: 12px 0;
+            z-index: 999;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.04);
+        }
+
+        .bottom-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            padding: 8px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .bottom-btn.active {
+            color: var(--accent-primary);
+            background-color: var(--accent-light);
+        }
+
+        main {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            overflow-y: auto;
+            padding: 32px;
+        }
+
+        .page-content.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(240,244,248,0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            gap: 16px;
+        }
+        .loading-spinner {
+            width: 40px; height: 40px;
+            border: 4px solid var(--accent-light);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        .loading-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+
+
+        /* ====== INTRO LOADING SCREEN ====== */
+        #intro-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1e40af 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        #intro-screen.fade-out {
+            animation: introFadeOut 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes introFadeOut {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.04); pointer-events: none; }
+        }
+
+        .intro-particles {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .intro-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.07);
+            animation: floatParticle linear infinite;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(110vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        .intro-logo-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            animation: introLogoIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes introLogoIn {
+            0% { opacity: 0; transform: translateY(40px) scale(0.8); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .intro-icon-ring {
+            position: relative;
+            width: 96px;
+            height: 96px;
+        }
+
+        .intro-icon-ring svg.ring {
+            position: absolute;
+            top: 0; left: 0;
+            width: 96px; height: 96px;
+            animation: rotateSpin 2s linear infinite;
+        }
+
+        @keyframes rotateSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        .intro-icon-inner {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 68px; height: 68px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: white;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .intro-title {
+            font-size: 42px;
+            font-weight: 800;
+            color: white;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .intro-subtitle {
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: center;
+            animation: introLogoIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+        }
+
+        .intro-progress-wrap {
+            margin-top: 48px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: introLogoIn 0.8s ease 0.7s both;
+            position: relative;
+            z-index: 2;
+        }
+
+        .intro-progress-bar {
+            width: 220px;
+            height: 3px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .intro-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa, #60a5fa);
+            background-size: 200% 100%;
+            border-radius: 10px;
+            width: 0%;
+            animation: progressGrow 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s forwards,
+                       shimmer 1.5s linear infinite;
+        }
+
+        @keyframes progressGrow {
+            0% { width: 0%; }
+            60% { width: 75%; }
+            85% { width: 90%; }
+            100% { width: 100%; }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .intro-status {
+            font-size: 12px;
+            color: rgba(255,255,255,0.45);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            height: 16px;
+        }
+
+        .intro-dots {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .intro-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            animation: dotPulse 1.2s ease-in-out infinite;
+        }
+
+        .intro-dot:nth-child(2) { animation-delay: 0.2s; }
+        .intro-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotPulse {
+            0%, 100% { background: rgba(255,255,255,0.2); transform: scale(0.8); }
+            50% { background: rgba(255,255,255,0.8); transform: scale(1.2); }
+        }
+
+        .intro-grid-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .intro-glow {
+            position: absolute;
+            width: 400px; height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(96,165,250,0.15) 0%, transparent 70%);
+            pointer-events: none;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* ALBUM PETA STYLES */
+        .kec-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+        }
+        .kec-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+        }
+        .kec-header:hover { background: var(--bg-hover); }
+        .kec-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .kec-icon {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .kec-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .kec-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .kec-chevron {
+            color: var(--text-muted);
+            transition: transform 0.25s;
+            font-size: 13px;
+        }
+        .kec-body {
+            display: none;
+            padding: 0 16px 16px 16px;
+            border-top: 1px solid var(--border-color);
+        }
+        .kec-body.open { display: block; }
+        .kec-chevron.open { transform: rotate(180deg); }
+        .desa-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .desa-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .desa-card:hover {
+            border-color: var(--accent-primary);
+            background: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(30,58,138,0.1);
+        }
+        .desa-card-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .desa-card-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .desa-card-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent-primary);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 20px;
+        }
+        .admin-badge {
+            background: var(--accent-primary);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+            margin-left: 6px;
+        }
+        .desa-peta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .peta-thumb {
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        .peta-thumb:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(30,58,138,0.1);
+        }
+        .peta-thumb img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            display: block;
+        }
+        .peta-thumb-info {
+            padding: 8px 10px;
+        }
+        .peta-thumb-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .peta-thumb-del {
+            float: right;
+            background: #fee2e2;
+            color: var(--color-berat);
+            border: none;
+            border-radius: 6px;
+            width: 28px;
+            height: 28px;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-top: -2px;
+            position: relative;
+            z-index: 9999;
+            pointer-events: all;
+            flex-shrink: 0;
+        }
+        .admin-mode-on .peta-thumb-del { display: flex; }
+        .peta-thumb-del:hover { background: #fca5a5; }
+        .btn-add-peta {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            margin-top: 12px;
+            transition: opacity 0.2s;
+        }
+        .admin-mode-on .btn-add-peta { display: flex; }
+        .empty-desa {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .admin-panel-bar {
+            display: none;
+            background: linear-gradient(135deg, var(--accent-primary), #1e40af);
+            color: white;
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: 700;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .admin-mode-on .admin-panel-bar { display: flex; }
+        @media (max-width: 850px) {
+            .desa-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+        }
+
+        #peta-page {
+            padding: 0;
+        }
+
+        /* ====== SURVEY PAGE STYLES ====== */
+        .survey-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .survey-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            background: #f8fafc;
+            outline: none;
+            color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: auto;
+        }
+        .survey-input:focus {
+            border-color: var(--accent-primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(30,58,138,0.08);
+        }
+        .survey-input.error {
+            border-color: var(--color-berat);
+            background: #fff5f5;
+        }
+        @media (max-width: 600px) {
+            #survey-page .card > div[style*="grid-template-columns:1fr 1fr"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background-color: #e5e9f0;
+        }
+
+        @media (max-width: 850px) {
+            .leaflet-top .leaflet-control {
+                margin-top: 70px !important;
+            }
+        }
+
+        #beranda-page {
+            background-image: radial-gradient(var(--border-color) 1.2px, transparent 1.2px), 
+                              linear-gradient(to right, rgba(30,58,138,0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(30,58,138,0.02) 1px, transparent 1px);
+            background-size: 24px 24px, 48px 48px, 48px 48px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-main);
+        }
+
+        .card-title i {
+            color: var(--accent-primary);
+        }
+
+        .welcome-text h2 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .welcome-text p {
+            color: var(--text-muted);
+            line-height: 1.7;
+            font-size: 14px;
+            text-align: justify;
+        }
+
+        .section-subtitle {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 24px 0 12px 0;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .stat-box {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .stat-box h4 {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .stat-box .counter {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .stat-box::after {
+            content: '';
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .stat-box.berat::after { background-color: var(--color-berat); }
+        .stat-box.sedang::after { background-color: var(--color-sedang); }
+        .stat-box.ringan::after { background-color: var(--color-ringan); }
+
+        .toolbar-filter {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        .accordion-item {
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            padding: 16px;
+        }
+
+        .accordion-header {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .accordion-content {
+            margin-top: 12px;
+            padding-left: 26px;
+        }
+
+        .accordion-content li {
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .search-box {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 16px 12px 42px;
+            border-radius: 12px;
+            outline: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 4px var(--accent-light);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+            min-width: 1200px;
+        }
+
+        th {
+            background-color: #edf2f7;
+            color: var(--text-main);
+            padding: 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        tbody tr {
+            cursor: pointer;
+        }
+
+        tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .badge.berat { background-color: #fee2e2; color: var(--color-berat); }
+        .badge.sedang { background-color: #fef3c7; color: var(--color-sedang); }
+        .badge.ringan { background-color: #d1fae5; color: var(--color-ringan); }
+
+        .badge.b-belum { background-color: #e2e8f0; color: #475569; }
+        .badge.b-proses { background-color: #dbeafe; color: #1d4ed8; }
+        .badge.b-sudah { background-color: #ccfbf1; color: #047857; }
+
+        .leaflet-popup-content-wrapper {
+            background-color: var(--bg-card) !important;
+            color: var(--text-main) !important;
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+            border: 1px solid var(--border-color);
+            min-width: 240px;
+            max-width: 280px;
+        }
+        .leaflet-popup-content {
+            margin: 10px 12px !important;
+        }
+        .leaflet-popup-tip { background-color: var(--bg-card) !important; }
+        .popup-title { font-weight: 800; font-size: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px; color: var(--accent-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .popup-info-row { font-size: 12px; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+        .popup-info-label { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+        .popup-info-value { font-weight: 600; color: var(--text-main); text-align: right; }
+
+        /* ====== DETAIL MODAL ====== */
+        #detail-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.45);
+            backdrop-filter: blur(3px);
+            z-index: 9000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #detail-modal-overlay.open {
+            display: flex;
+        }
+        #detail-modal {
+            background: var(--bg-card);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 420px;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+        .detail-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 20px 20px 14px 20px;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            border-radius: 20px 20px 0 0;
+            z-index: 1;
+        }
+        .detail-modal-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--accent-primary);
+            flex: 1;
+            margin-right: 12px;
+        }
+        .detail-modal-nik {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+        .detail-modal-close {
+            background: var(--bg-hover);
+            border: none;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 16px;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        .detail-modal-close:hover { background: #fecaca; color: #dc2626; }
+        .detail-modal-body {
+            padding: 16px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .detail-modal-foto {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+        .detail-section-title {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+        .detail-section {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 12px;
+            padding: 5px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row-label { color: var(--text-muted); font-weight: 500; }
+        .detail-row-value { font-weight: 600; color: var(--text-main); text-align: right; }
+        .detail-kerusakan-badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .detail-progres-badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+        }
+        @media (max-width: 600px) {
+            #detail-modal {
+                max-width: 100%;
+                max-height: 92vh;
+                border-radius: 20px 20px 0 0;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                margin: 0;
+            }
+            #detail-modal-overlay.open {
+                align-items: flex-end;
+                padding: 0;
+            }
+        }
+
+        .map-legend {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 16px;
+            z-index: 998;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+
+        .legend-title { font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; color: var(--text-main); }
+        .legend-item { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 8px; color: var(--text-muted); font-weight: 600; }
+        .legend-color { width: 12px; height: 12px; border-radius: 4px; }
+
+        .pagination-btn {
+            background: #f8fafc; 
+            border: 1px solid var(--border-color); 
+            padding: 8px 16px; 
+            border-radius: 10px; 
+            font-size: 13px; 
+            font-weight: 600; 
+            color: var(--text-muted); 
+            cursor: pointer; 
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pagination-btn:hover:not(:disabled) {
+            background-color: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        @media (max-width: 850px) {
+            body { flex-direction: column; }
+            aside {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                transform: translateX(-100%);
+                box-shadow: 10px 0 30px rgba(0,0,0,0.15);
+            }
+            aside.open { transform: translateX(0); }
+            .mobile-header, .bottom-nav { display: flex; }
+            .page-content { padding: 76px 16px 80px 16px; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .welcome-text h2 { font-size: 24px; }
+            .stats-container { gap: 8px; }
+            .stat-box { padding: 12px; }
+            .stat-box .counter { font-size: 22px; }
+            .map-legend { bottom: 84px; left: 12px; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    
+    <!-- ====== INTRO LOADING SCREEN ====== -->
+    <div id="intro-screen">
+        <div class="intro-grid-bg"></div>
+        <div class="intro-glow"></div>
+        
+        <!-- Floating particles -->
+        <div class="intro-particles" id="intro-particles"></div>
+
+        <div class="intro-logo-wrap">
+            <div class="intro-icon-ring">
+                <!-- Spinning ring SVG -->
+                <svg class="ring" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="48" cy="48" r="44" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                    <path d="M48 4 A44 44 0 0 1 92 48" stroke="url(#ringGrad)" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M92 48 A44 44 0 0 1 62 88" stroke="rgba(167,139,250,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#60a5fa"/>
+                            <stop offset="100%" stop-color="#a78bfa"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="intro-icon-inner">
+                    <i class="fa-solid fa-house-chimney-crack"></i>
+                </div>
+            </div>
+
+            <div>
+                <div class="intro-title">SIMPATIK</div>
+                <div class="intro-subtitle">Kabupaten Timor Tengah Selatan</div>
+            </div>
+        </div>
+
+        <div class="intro-progress-wrap">
+            <div class="intro-progress-bar">
+                <div class="intro-progress-fill"></div>
+            </div>
+            <div class="intro-status" id="intro-status">Memuat sistem...</div>
+            <div class="intro-dots">
+                <div class="intro-dot"></div>
+                <div class="intro-dot"></div>
+                <div class="intro-dot"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-header">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div class="mobile-brand">SIMPATIK Kabupaten TTS</div>
+        <div style="width: 38px;"></div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <aside id="mainSidebar">
+        <div class="brand">
+            <i class="fa-solid fa-house-chimney-crack"></i>
+            <div class="brand-text">
+                <h1>SIMPATIK</h1>
+                <p>Kabupaten TTS</p>
+            </div>
+        </div>
+        <nav>
+            <button class="nav-btn active" data-page="beranda" onclick="switchPage('beranda')"><i class="fa-solid fa-compass"></i> Beranda</button>
+            <button class="nav-btn" data-page="kriteria" onclick="switchPage('kriteria')"><i class="fa-solid fa-layer-group"></i> Kriteria</button>
+            <button class="nav-btn" data-page="data" onclick="switchPage('data')"><i class="fa-solid fa-server"></i> Register Data</button>
+            <button class="nav-btn" data-page="peta" onclick="switchPage('peta')"><i class="fa-solid fa-map-location-dot"></i> Peta Spasial</button>
+            <button class="nav-btn" data-page="album" onclick="switchPage('album')"><i class="fa-solid fa-images"></i> Album Peta</button>
+            <button class="nav-btn" data-page="survey" onclick="switchPage('survey')"><i class="fa-solid fa-clipboard-list"></i> Survey Pendataan</button>
+        </nav>
+        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:8px;">
+            <button class="nav-btn" id="admin-nav-btn" onclick="toggleAdminMode()" style="font-size:13px; width:100%;">
+                <i class="fa-solid fa-lock" id="admin-lock-icon"></i> <span id="admin-btn-label">Mode Admin</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="bottom-nav">
+        <button class="bottom-btn active" data-page="beranda" onclick="switchPage('beranda')"><i class="fa-solid fa-house"></i></button>
+        <button class="bottom-btn" data-page="kriteria" onclick="switchPage('kriteria')"><i class="fa-solid fa-list-check"></i></button>
+        <button class="bottom-btn" data-page="data" onclick="switchPage('data')"><i class="fa-solid fa-table"></i></button>
+        <button class="bottom-btn" data-page="peta" onclick="switchPage('peta')"><i class="fa-solid fa-map-location-dot"></i></button>
+        <button class="bottom-btn" data-page="album" onclick="switchPage('album')"><i class="fa-solid fa-images"></i></button>
+        <button class="bottom-btn" data-page="survey" onclick="switchPage('survey')"><i class="fa-solid fa-clipboard-list"></i></button>
+    </div>
+
+    <main>
+        <div id="beranda-page" class="page-content active">
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Memuat data RTLH...</div>
+            </div>
+            <div class="grid-2">
+                <div class="welcome-section">
+                    <div class="welcome-text">
+                        <h2>Sistem Informasi RTLH</h2>
+                        <p>
+                            <strong>SIMPATIK</strong> adalah aplikasi digital berbasis peta interaktif untuk mendata, memetakan, dan memvisualisasikan sebaran Rumah Tidak Layak Huni (RTLH) di Kabupaten Timor Tengah Selatan.
+                            SIMPATIK menyajikan data lokasi dan kondisi hunian secara terpadu untuk mempercepat perencanaan, verifikasi, dan pengambilan keputusan penanganan perumahan secara akurat serta transparan.
+                        </p>
+                    </div>
+
+                    <div class="section-subtitle"><i class="fa-solid fa-sliders"></i> Toolbar Monitoring Pelaksanaan</div>
+                    <div class="toolbar-filter">
+                        <button class="filter-btn" onclick="filterByStatusBeranda('Belum Dikerjakan')">
+                            <i class="fa-solid fa-circle" style="color: var(--status-belum)"></i> Belum Dikerjakan (<span id="status-count-belum">0</span>)
+                        </button>
+                        <button class="filter-btn" onclick="filterByStatusBeranda('Sedang Dikerjakan')">
+                            <i class="fa-solid fa-circle" style="color: var(--status-sedang)"></i> Sedang Dikerjakan (<span id="status-count-sedang">0</span>)
+                        </button>
+                        <button class="filter-btn" onclick="filterByStatusBeranda('Selesai Dikerjakan')">
+                            <i class="fa-solid fa-circle" style="color: var(--status-sudah)"></i> Selesai Dikerjakan (<span id="status-count-sudah">0</span>)
+                        </button>
+                    </div>
+
+                    <div class="section-subtitle">Kondisi Kerusakan Rumah</div>
+                    <div class="stats-container" style="margin-bottom: 24px;">
+                        <div class="stat-box berat">
+                            <h4>Rusak Berat</h4>
+                            <div class="counter" id="count-berat">0</div>
+                        </div>
+                        <div class="stat-box sedang">
+                            <h4>Rusak Sedang</h4>
+                            <div class="counter" id="count-sedang">0</div>
+                        </div>
+                        <div class="stat-box ringan">
+                            <h4>Rusak Ringan</h4>
+                            <div class="counter" id="count-ringan">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fa-solid fa-compass"></i> Panduan Pemetaan</div>
+                    <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; text-align: justify;">
+                        Data RTLH pada SIMPATIK diperbarui secara otomatis melalui sinkronisasi basis data cloud kuesioner Dinas PRKP. Gunakan menu navigasi pada perangkat Anda untuk berpindah workspace dengan cepat.
+                    </p>
+                    <ul style="margin-top: 14px; padding-left: 16px; color: var(--text-muted); font-size: 13px; line-height: 2;">
+                        <li><span class="badge berat" style="padding: 2px 8px; font-size: 10px;">Merah</span> Kondisi Rusak Berat</li>
+                        <li><span class="badge sedang" style="padding: 2px 8px; font-size: 10px;">Kuning</span> Kondisi Rusak Sedang</li>
+                        <li><span class="badge ringan" style="padding: 2px 8px; font-size: 10px;">Hijau</span> Kondisi Rusak Ringan</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="kriteria-page" class="page-content">
+            <div class="card" style="max-width: 800px; margin: 0 auto;">
+                <div class="card-title"><i class="fa-solid fa-file-invoice"></i> Indikator Teknis Permen PUPR No. 7 Tahun 2022</div>
+                
+                <div class="accordion-item">
+                    <div class="accordion-header"><i class="fa-solid fa-user-tie" style="color: var(--accent-primary)"></i> Kriteria Utama Subjek (Penerima)</div>
+                    <div class="accordion-content">
+                        <ul>
+                           <li><strong>Identitas Sah:</strong> Warga Negara Indonesia (WNI) yang telah berkeluarga, memiliki dokumen KTP Elektronik dan Kartu Keluarga (KK) yang valid.</li>
+                            <li><strong>Ekonomi MBR:</strong> Masuk dalam kategori Masyarakat Berpenghasilan Rendah (MBR) dengan penghasilan di bawah Upah Minimum Provinsi (UMP) atau Kabupaten/Kota.</li>
+                            <li><strong>Rumah Tunggal:</strong> Memiliki dan mendiami satu-satunya rumah dalam kondisi tidak layak huni.</li>
+							<li><strong>Riwayat Bantuan:</strong> Belum pernah mendapatkan bantuan perbaikan rumah serupa dari pemerintah (baik APBN maupun APBD) dalam kurun waktu tertentu (biasanya 5–10 tahun terakhir).</li>
+							<li><strong>Kesediaan Berswadaya:</strong> Karena sifatnya "stimulan", penerima harus bersedia berpartisipasi dalam bentuk tenaga atau biaya tambahan secara gotong-royong.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header"><i class="fa-solid fa-hammer" style="color: var(--color-sedang)"></i> Kriteria Fisik Objek Bangunan</div>
+                    <div class="accordion-content">
+                        <ul>
+                            <li><strong>Komponen Atap:</strong> Struktur penutup bocor signifikan, lapuk, atau menggunakan material non-permanen berkualitas sangat rendah yang membahayakan keselamatan.</li>
+                            <li><strong>Komponen Dinding:</strong> Menggunakan material non-permanen, retak struktural pada bangunan semi-permanen, atau tidak memiliki sirkulasi udara yang baik.</li>
+                            <li><strong>Komponen Lantai:</strong> Berupa tanah, semen kasar berkualitas buruk yang lembab, atau papan panggung yang sudah rapuh/lapuk.</li>
+                            <li><strong>Kesehatan & Sanitasi:</strong> Pencahayaan dan penghawaan udara ruangan tidak memenuhi syarat standar minimal kesehatan, serta tidak memiliki akses atau fasilitas MCK yang layak.</li>
+							<li><strong>Kecukupan Ruang:</strong> Luas rumah berada di bawah standar kelayakan, yaitu kurang dari 7,2 m2 hingga 9 m2 untuk setiap penghuni.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header"><i class="fa-solid fa-gavel" style="color: var(--color-ringan)"></i> Kriteria Dokumen & Legalitas Tanah</div>
+                    <div class="accordion-content">
+                        <ul>
+                            <li><strong>Legalitas Jelas:</strong> Tanah yang ditempati dikuasai secara sah oleh pemohon, serta tidak berada dalam status sewa, kontrak, pinjam pakai, ataupun sengketa.</li>
+                            <li><strong>Bukti Kepemilikan:</strong> Memiliki dokumen bukti kepemilikan/penguasaan yang berkekuatan hukum, seperti SHM, AJB, surat tanah adat/girik, atau Surat Keterangan Riwayat Tanah dari Kepala Desa/Lurah setempat.</li>
+                            <li><strong>Kesesuaian Tata Ruang:</strong> Lokasi tanah berada pada deliniasi kawasan yang sesuai dengan Rencana Tata Ruang Wilayah (RTRW) kabupaten dan bukan berada di zona larangan.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="data-page" class="page-content">
+            <div class="card">
+                <div class="table-controls">
+                    <div class="card-title" style="margin-bottom:0;"><i class="fa-solid fa-folder-open"></i> Database Register Pendataan</div>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Cari nama, NIK, status..." oninput="filterTable()">
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Kepala Keluarga</th>
+                                <th>NIK</th>
+                                <th>No. KK</th>
+                                <th>Desa / Kelurahan</th>
+                                <th>Kecamatan</th>
+                                <th>Pondasi</th>
+                                <th>Kolom &amp; Balok</th>
+                                <th>Rangka Atap</th>
+                                <th>Penutup Atap</th>
+                                <th>Lantai</th>
+                                <th>Dinding</th>
+                                <th>Sanitasi</th>
+                                <th>Air Bersih</th>
+                                <th>Kategori Kerusakan</th>
+                                <th>Progres</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
+                        Menampilkan <span id="page-start">0</span> - <span id="page-end">0</span> dari <span id="total-rows">0</span> data
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="btn-prev" class="pagination-btn" onclick="changePage(-1)">
+                            <i class="fa-solid fa-chevron-left"></i> Sebelumnya
+                        </button>
+                        <button id="btn-next" class="pagination-btn" onclick="changePage(1)">
+                            Selanjutnya <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="peta-page" class="page-content">
+            <div id="map"></div>
+            <div class="map-legend">
+                <div class="legend-title">Tingkat Kerusakan</div>
+                <div class="legend-item"><div class="legend-color" style="background-color: var(--color-berat)"></div><span>Rusak Berat</span></div>
+                <div class="legend-item"><div class="legend-color" style="background-color: var(--color-sedang)"></div><span>Rusak Sedang</span></div>
+                <div class="legend-item"><div class="legend-color" style="background-color: var(--color-ringan)"></div><span>Rusak Ringan</span></div>
+            </div>
+        </div>
+
+        <!-- ALBUM PETA PAGE -->
+        <div id="album-page" class="page-content">
+            <div style="max-width:1000px; margin:0 auto;">
+                <div class="card" style="margin-bottom:16px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                        <div class="card-title" style="margin-bottom:0;"><i class="fa-solid fa-images"></i> Album Peta Rumah Tidak Layak Huni</div>
+                        <div class="search-box" style="max-width:260px;">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="album-search" placeholder="Cari kecamatan / desa..." oninput="filterAlbum()">
+                        </div>
+                    </div>
+                </div>
+                <div id="album-container"></div>
+            </div>
+        </div>
+
+        <!-- ADMIN LOGIN MODAL -->
+        <div id="admin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.5); backdrop-filter:blur(4px); z-index:3500; align-items:center; justify-content:center;">
+            <div style="background:var(--bg-card); border-radius:20px; padding:32px; width:100%; max-width:380px; margin:16px; border:1px solid var(--border-color); box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+                <div style="text-align:center; margin-bottom:24px;">
+                    <div style="background:var(--accent-light); width:56px; height:56px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                        <i class="fa-solid fa-shield-halved" style="font-size:24px; color:var(--accent-primary);"></i>
+                    </div>
+                    <h3 style="font-size:18px; font-weight:800; color:var(--text-main);">Mode Admin</h3>
+                    <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Masukkan password untuk melanjutkan</p>
+                </div>
+                <input type="password" id="admin-password-input" placeholder="Password admin..." 
+                    style="width:100%; padding:12px 16px; border:1px solid var(--border-color); border-radius:12px; font-size:14px; font-family:inherit; outline:none; margin-bottom:12px; background:#f8fafc;"
+                    onkeydown="if(event.key==='Enter') checkAdminPassword()">
+                <div id="admin-pw-error" style="color:var(--color-berat); font-size:12px; font-weight:600; margin-bottom:12px; display:none;"><i class="fa-solid fa-circle-exclamation"></i> Password salah. Coba lagi.</div>
+                <div style="display:flex; gap:10px;">
+                    <button onclick="closeAdminModal()" style="flex:1; padding:12px; border:1px solid var(--border-color); border-radius:12px; background:#f8fafc; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; color:var(--text-muted);">Batal</button>
+                    <button onclick="checkAdminPassword()" style="flex:2; padding:12px; border:none; border-radius:12px; background:var(--accent-primary); color:white; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit;">Masuk</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN UPLOAD MODAL -->
+        <div id="upload-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.5); backdrop-filter:blur(4px); z-index:2000; align-items:center; justify-content:center;">
+            <div style="background:var(--bg-card); border-radius:20px; padding:32px; width:100%; max-width:460px; margin:16px; border:1px solid var(--border-color); box-shadow:0 20px 60px rgba(0,0,0,0.15); max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+                    <h3 style="font-size:16px; font-weight:800; color:var(--text-main);">
+                        <i class="fa-solid fa-cloud-arrow-up" style="color:var(--accent-primary);"></i> Upload Peta
+                    </h3>
+                    <button onclick="closeUploadModal()" style="background:var(--bg-hover); border:none; border-radius:8px; width:32px; height:32px; cursor:pointer; font-size:16px; color:var(--text-muted);">&times;</button>
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Kecamatan</label>
+                    <select id="upload-kecamatan" onchange="populateUploadDesa()" style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:#f8fafc; outline:none; cursor:pointer;"></select>
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Desa / Kelurahan</label>
+                    <select id="upload-desa" style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:#f8fafc; outline:none; cursor:pointer;"></select>
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Judul Peta (opsional)</label>
+                    <input type="text" id="upload-title" placeholder="Contoh: Peta Batas Desa 2024" style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:#f8fafc; outline:none;">
+                </div>
+                <div style="margin-bottom:20px;">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Pilih File Peta (JPEG / PDF)</label>
+                    <div id="drop-zone" style="border:2px dashed var(--border-color); border-radius:12px; padding:28px; text-align:center; cursor:pointer; transition:all 0.2s; background:#f8fafc;"
+                        onclick="document.getElementById('file-input').click()"
+                        ondragover="event.preventDefault(); this.style.borderColor='var(--accent-primary)'; this.style.background='var(--accent-light)';"
+                        ondragleave="this.style.borderColor='var(--border-color)'; this.style.background='#f8fafc';"
+                        ondrop="handleFileDrop(event)">
+                        <i class="fa-solid fa-file-image" style="font-size:28px; color:var(--accent-primary); margin-bottom:8px; display:block;"></i>
+                        <div style="font-size:13px; font-weight:600; color:var(--text-muted);">Klik atau drag & drop file di sini</div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Format: JPEG, JPG, PNG, PDF (maks. 10MB)</div>
+                    </div>
+                    <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onchange="handleFileSelect(event)">
+                    <div id="file-preview" style="margin-top:12px; display:none;"></div>
+                </div>
+                <div id="upload-info" style="background:var(--accent-light); border-radius:12px; padding:14px; margin-bottom:16px; font-size:12px; color:var(--accent-primary); line-height:1.6; display:none;">
+                    <strong><i class="fa-solid fa-circle-info"></i> Cara Upload:</strong><br>
+                    1. File akan dibuka di tab baru Google Drive Anda.<br>
+                    2. Klik <strong>Share → Anyone with the link → Copy link</strong>.<br>
+                    3. Paste link di kolom yang muncul lalu klik Simpan.
+                </div>
+                <div id="gdrive-link-section" style="display:none; margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Link Google Drive / URL Gambar</label>
+                    <input type="text" id="gdrive-link-input" placeholder="Paste link Google Drive atau URL gambar..." style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:#f8fafc; outline:none;">
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button onclick="closeUploadModal()" style="flex:1; padding:12px; border:1px solid var(--border-color); border-radius:12px; background:#f8fafc; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; color:var(--text-muted);">Batal</button>
+                    <button id="btn-simpan-peta" onclick="simpanPeta()" style="flex:2; padding:12px; border:none; border-radius:12px; background:var(--accent-primary); color:white; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit;"><i class="fa-solid fa-floppy-disk"></i> Simpan Peta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KONFIRMASI HAPUS MODAL -->
+        <div id="hapus-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); backdrop-filter:blur(4px); z-index:3000; align-items:center; justify-content:center;">
+            <div style="background:var(--bg-card); border-radius:20px; padding:28px; width:100%; max-width:360px; margin:16px; border:1px solid var(--border-color); box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+                <div style="text-align:center; margin-bottom:20px;">
+                    <div style="background:#fee2e2; width:52px; height:52px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                        <i class="fa-solid fa-trash" style="font-size:22px; color:var(--color-berat);"></i>
+                    </div>
+                    <h3 style="font-size:16px; font-weight:800; color:var(--text-main);">Hapus Peta?</h3>
+                    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;">Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button onclick="tutupHapusModal()" style="flex:1; padding:12px; border:1px solid var(--border-color); border-radius:12px; background:#f8fafc; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; color:var(--text-muted);">Batal</button>
+                    <button id="hapus-confirm-btn" style="flex:2; padding:12px; border:none; border-radius:12px; background:var(--color-berat); color:white; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit;"><i class="fa-solid fa-trash"></i> Ya, Hapus</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW PETA MODAL -->
+        <div id="view-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:2100; align-items:center; justify-content:center; flex-direction:column; gap:16px; padding:16px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:900px;">
+                <div id="view-modal-title" style="color:white; font-weight:800; font-size:16px;"></div>
+                <button onclick="closeViewModal()" style="background:rgba(255,255,255,0.15); border:none; border-radius:10px; padding:8px 16px; color:white; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit;">
+                    <i class="fa-solid fa-xmark"></i> Tutup
+                </button>
+            </div>
+            <div id="view-modal-content" style="width:100%; max-width:900px; max-height:80vh; border-radius:16px; overflow:hidden; background:#000; display:flex; align-items:center; justify-content:center;">
+            </div>
+        </div>
+
+        <!-- ===================== SURVEY PENDATAAN PAGE ===================== -->
+        <div id="survey-page" class="page-content">
+            <div style="max-width:720px; margin:0 auto;">
+
+                <!-- ADMIN LOCK OVERLAY -->
+                <div id="survey-lock-overlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:2000; display:flex; align-items:center; justify-content:center; padding:16px;">
+                    <div style="background:var(--bg-card); border-radius:24px; padding:40px 32px; max-width:380px; width:100%; text-align:center; box-shadow:0 24px 64px rgba(0,0,0,0.25); border:1px solid var(--border-color);">
+                        <div style="background:var(--accent-light); width:72px; height:72px; border-radius:20px; display:inline-flex; align-items:center; justify-content:center; margin-bottom:20px;">
+                            <i class="fa-solid fa-lock" style="font-size:32px; color:var(--accent-primary);"></i>
+                        </div>
+                        <h3 style="font-size:20px; font-weight:800; color:var(--text-main); margin-bottom:8px;">Akses Terbatas</h3>
+                        <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:28px;">
+                            Halaman <strong>Survey Pendataan</strong> hanya bisa diakses oleh petugas yang telah masuk ke <strong>Mode Admin</strong>.
+                        </p>
+                        <button onclick="bukaPasswordAdmin()" style="width:100%; padding:14px; border:none; border-radius:14px; background:var(--accent-primary); color:white; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:10px; transition:opacity 0.2s;">
+                            <i class="fa-solid fa-key"></i> Masuk Mode Admin
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Header -->
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 style="font-size:22px; font-weight:800; color:var(--text-main); margin-bottom:4px;">
+                            <i class="fa-solid fa-clipboard-list" style="color:var(--accent-primary);"></i> Survey Pendataan RTLH
+                        </h2>
+                        <p style="font-size:13px; color:var(--text-muted);">Isi form berikut untuk menambahkan data baru langsung ke database.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <button onclick="printFormulirKosong()" style="display:flex; align-items:center; gap:8px; padding:9px 16px; border:1px solid var(--accent-primary); border-radius:10px; background:var(--accent-light); color:var(--accent-primary); font-weight:700; font-size:13px; cursor:pointer; font-family:inherit; transition:all 0.2s;">
+                            <i class="fa-solid fa-print"></i> Cetak Formulir Kosong
+                        </button>
+                        <div id="survey-koneksi-status" style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--text-muted); background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:8px 14px;">
+                            <span id="survey-koneksi-dot" style="width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block;"></span>
+                            <span id="survey-koneksi-label">Memeriksa koneksi...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifikasi -->
+                <div id="survey-notif" style="display:none; margin-bottom:20px;"></div>
+
+                <!-- Antrian Offline -->
+                <div id="survey-offline-queue-wrap" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:16px; padding:16px; margin-bottom:20px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div style="background:#fef3c7; width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
+                                <i class="fa-solid fa-clock-rotate-left" style="color:#d97706;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:#92400e;">Data Tersimpan Offline</div>
+                                <div style="font-size:12px; color:#b45309;" id="survey-queue-count-label">0 data menunggu sinkronisasi</div>
+                            </div>
+                        </div>
+                        <button onclick="syncOfflineQueue()" id="btn-sync-queue" style="background:#d97706; color:white; border:none; border-radius:10px; padding:9px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-rotate"></i> Sinkronkan Sekarang
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FORM CARD -->
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-title"><i class="fa-solid fa-user"></i> Identitas Pemilik</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        <div style="grid-column:1/-1;">
+                            <label class="survey-label">Nama Lengkap <span style="color:var(--color-berat)">*</span></label>
+                            <input type="text" id="sv-nama" class="survey-input" placeholder="Nama lengkap pemilik rumah">
+                        </div>
+                        <div>
+                            <label class="survey-label">NIK <span style="color:var(--color-berat)">*</span></label>
+                            <input type="text" id="sv-nik" class="survey-input" placeholder="16 digit NIK" maxlength="16">
+                        </div>
+                        <div>
+                            <label class="survey-label">No. KK</label>
+                            <input type="text" id="sv-kk" class="survey-input" placeholder="16 digit No. KK" maxlength="16">
+                        </div>
+                        <div>
+                            <label class="survey-label">Kecamatan <span style="color:var(--color-berat)">*</span></label>
+                            <select id="sv-kecamatan" class="survey-input" onchange="surveyCascadeDesa()">
+                                <option value="">-- Pilih Kecamatan --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Desa / Kelurahan <span style="color:var(--color-berat)">*</span></label>
+                            <select id="sv-desa" class="survey-input">
+                                <option value="">-- Pilih Desa --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-title"><i class="fa-solid fa-hammer"></i> Komponen Struktur</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        <div>
+                            <label class="survey-label">Pondasi</label>
+                            <select id="sv-pondasi" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Batu Kali</option><option>Beton</option><option>Kayu</option><option>Tidak Ada</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Kolom &amp; Balok</label>
+                            <select id="sv-kolom" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Beton Bertulang</option><option>Kayu</option><option>Bambu</option><option>Tidak Ada</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Rangka Atap</label>
+                            <select id="sv-rangka" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Baja Ringan</option><option>Kayu</option><option>Bambu</option><option>Tidak Ada</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-title"><i class="fa-solid fa-house"></i> Komponen Non-Struktur</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        <div>
+                            <label class="survey-label">Penutup Atap</label>
+                            <select id="sv-atap" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Genteng</option><option>Seng/Spandek</option><option>Asbes</option><option>Daun/Ijuk</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Lantai</label>
+                            <select id="sv-lantai" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Keramik</option><option>Semen</option><option>Tanah</option><option>Papan</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Dinding</label>
+                            <select id="sv-dinding" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Bata/Batako</option><option>Papan</option><option>Bambu</option><option>Gedek</option><option>Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Akses Sanitasi</label>
+                            <select id="sv-sanitasi" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Ada - Layak</option><option>Ada - Tidak Layak</option><option>Tidak Ada</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Sumber Air Bersih</label>
+                            <select id="sv-air" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>PDAM</option><option>Sumur Bor</option><option>Sumur Gali</option><option>Mata Air</option><option>Sungai</option><option>Tidak Ada</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Penilaian &amp; Status</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        <div>
+                            <label class="survey-label">Kategori Kerusakan <span style="color:var(--color-berat)">*</span></label>
+                            <select id="sv-kerusakan" class="survey-input">
+                                <option value="">-- Pilih --</option>
+                                <option>Rusak Ringan</option>
+                                <option>Rusak Sedang</option>
+                                <option>Rusak Berat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="survey-label">Progres Penanganan</label>
+                            <select id="sv-progres" class="survey-input">
+                                <option value="Belum Dikerjakan">Belum Dikerjakan</option>
+                                <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
+                                <option value="Selesai Dikerjakan">Selesai Dikerjakan</option>
+                            </select>
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <label class="survey-label">Foto Rumah</label>
+
+                            <!-- Preview -->
+                            <div id="foto-preview-wrap" style="display:none;position:relative;margin-bottom:10px;border-radius:12px;overflow:hidden;border:2px solid #e2e8f0;">
+                                <img id="foto-preview-img" src="" alt="Preview" style="width:100%;max-height:220px;object-fit:cover;display:block;">
+                                <button onclick="hapusFotoSurvey()" style="position:absolute;top:8px;right:8px;background:#dc2626;color:white;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit;">
+                                    <i class="fa-solid fa-trash"></i> Hapus
+                                </button>
+                            </div>
+
+                            <!-- Progress bar -->
+                            <div id="foto-progress-wrap" style="display:none;margin-bottom:10px;">
+                                <div style="background:#e2e8f0;border-radius:99px;height:8px;overflow:hidden;">
+                                    <div id="foto-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#1e3a8a,#3b82f6);border-radius:99px;transition:width 0.3s ease;"></div>
+                                </div>
+                                <p id="foto-progress-text" style="font-size:11px;color:#475569;margin-top:5px;font-weight:600;">Mengupload foto...</p>
+                            </div>
+
+                            <!-- Notif error foto -->
+                            <div id="foto-notif" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 14px;font-size:12px;color:#991b1b;font-weight:600;margin-bottom:10px;align-items:center;gap:8px;"></div>
+
+                            <!-- Tombol kamera & galeri -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                                <label for="foto-input-camera" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:2px solid var(--border-color);border-radius:12px;background:#f8fafc;font-size:13px;font-weight:700;color:var(--accent-primary);cursor:pointer;font-family:inherit;">
+                                    <i class="fa-solid fa-camera"></i> Ambil Foto
+                                </label>
+                                <input type="file" id="foto-input-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleFotoSurvey(event)">
+
+                                <label for="foto-input-galeri" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:2px solid var(--border-color);border-radius:12px;background:#f8fafc;font-size:13px;font-weight:700;color:var(--accent-primary);cursor:pointer;font-family:inherit;">
+                                    <i class="fa-solid fa-image"></i> Pilih Galeri
+                                </label>
+                                <input type="file" id="foto-input-galeri" accept="image/*" style="display:none;" onchange="handleFotoSurvey(event)">
+                            </div>
+
+                            <!-- URL manual fallback -->
+                            <input type="text" id="sv-foto" class="survey-input" placeholder="https://drive.google.com/... (otomatis terisi setelah upload)" style="font-size:11px;color:#64748b;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-title"><i class="fa-solid fa-location-dot"></i> Koordinat Lokasi</div>
+                    <button onclick="ambilLokasiGPS()" style="width:100%; padding:13px; border:2px dashed var(--accent-primary); border-radius:12px; background:var(--accent-light); font-size:13px; font-weight:700; color:var(--accent-primary); cursor:pointer; font-family:inherit; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px;" id="btn-gps">
+                        <i class="fa-solid fa-crosshairs"></i> Ambil Koordinat GPS Otomatis
+                    </button>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:10px;">
+                        <div>
+                            <label class="survey-label">Latitude</label>
+                            <input type="text" id="sv-lat" class="survey-input" placeholder="-9.860000">
+                        </div>
+                        <div>
+                            <label class="survey-label">Longitude</label>
+                            <input type="text" id="sv-lng" class="survey-input" placeholder="124.280000">
+                        </div>
+                    </div>
+                    <p style="font-size:11px; color:var(--text-muted); font-weight:600; line-height:1.6;">
+                        <i class="fa-solid fa-circle-info"></i>&nbsp;
+                        GPS otomatis hanya berfungsi jika aplikasi diakses via <strong>HTTPS</strong> dan izin lokasi diberikan.
+                        Atau ambil koordinat manual: buka <a href="https://maps.google.com" target="_blank" style="color:var(--accent-primary);">Google Maps</a>, tekan tahan titik lokasi, koordinat muncul di bagian bawah.
+                    </p>
+                </div>
+
+                <!-- Tombol Kirim -->
+                <div style="display:flex; gap:12px; padding-bottom:32px;">
+                    <button onclick="resetFormSurvey()" style="flex:1; padding:14px; border:1px solid var(--border-color); border-radius:14px; background:#f8fafc; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; color:var(--text-muted);">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                    <button onclick="kirimDataSurvey()" id="btn-kirim-survey" style="flex:2; padding:14px; border:none; border-radius:14px; background:var(--accent-primary); color:white; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:10px; transition:opacity 0.2s;">
+                        <i class="fa-solid fa-paper-plane"></i> Kirim Data Survey
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        const SPREADSHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1Nbci9JtIDY0MmhkKjctAb1oX-41R-cH58JB221TwJYQ/export?format=csv";
+
+        let dataRTLH = [];
+        let map;
+        let markersGroup;
+
+        let currentPage = 1;
+        const rowsPerPage = 10;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('mainSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if(sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                overlay.style.opacity = '0';
+                setTimeout(() => { overlay.style.display = 'none'; }, 300);
+            } else {
+                overlay.style.display = 'block';
+                setTimeout(() => { overlay.style.opacity = '1'; }, 10);
+                sidebar.classList.add('open');
+            }
+        }
+
+        function parseCSVLine(text) {
+            let columns = [];
+            let insideQuote = false;
+            let currentColumn = '';
+            
+            for (let i = 0; i < text.length; i++) {
+                let char = text[i];
+                if (char === '"') {
+                    insideQuote = !insideQuote;
+                } else if (char === ',' && !insideQuote) {
+                    columns.push(currentColumn.trim());
+                    currentColumn = '';
+                } else {
+                    currentColumn += char;
+                }
+            }
+            columns.push(currentColumn.trim());
+            return columns;
+        }
+
+        async function fetchSheetData() {
+            try {
+                const response = await fetch(SPREADSHEET_CSV_URL);
+                if (!response.ok) throw new Error("Gagal mengunduh dokumen");
+                const csvText = await response.text();
+                
+                const lines = csvText.split(/\r?\n/);
+                dataRTLH = [];
+                let recordCounter = 1;
+
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const row = parseCSVLine(lines[i]);
+
+                    if (row.length >= 10) {
+                        // Kolom baru (18 kolom):
+                        // A=0 NAMA, B=1 NIK, C=2 NO.KK, D=3 DESA/KELURAHAN, E=4 KECAMATAN
+                        // F=5 PONDASI, G=6 KOLOM&BALOK, H=7 RANGKA ATAP
+                        // I=8 PENUTUP ATAP, J=9 LANTAI, K=10 DINDING
+                        // L=11 AKSES SANITASI, M=12 SUMBER AIR BERSIH
+                        // N=13 Kategori Kerusakan RTLH, O=14 Progres, P=15 Foto, Q=16 lat, R=17 lng
+                        let rawLat = row[16] ? row[16].replace(/,/g, '.').trim() : "0";
+                        let rawLng = row[17] ? row[17].replace(/,/g, '.').trim() : "0";
+
+                        let cleanLat = parseFloat(rawLat);
+                        let cleanLng = parseFloat(rawLng);
+
+                        dataRTLH.push({
+                            no: recordCounter++,
+                            nama: row[0] || "Tidak Ada Nama",
+                            nik: row[1] || "-",
+                            no_kk: row[2] || "-",
+                            desa: row[3] || "-",
+                            kecamatan: row[4] || "-",
+                            pondasi: row[5] || "-",
+                            kolom_balok: row[6] || "-",
+                            rangka_atap: row[7] || "-",
+                            penutup_atap: row[8] || "-",
+                            lantai: row[9] || "-",
+                            dinding: row[10] || "-",
+                            sanitasi: row[11] || "-",
+                            air_bersih: row[12] || "-",
+                            kerusakan: row[13] || "Ringan",
+                            status_kerja: row[14] || "Belum Dikerjakan",
+                            foto: row[15] ? row[15].replace(/"/g, '').trim() : "",
+                            lat: cleanLat,
+                            lng: cleanLng
+                        });
+                    }
+                }
+                
+                renderDashboardAndTable();
+                initMap();
+                const overlay = document.getElementById('loading-overlay');
+                if (overlay) overlay.style.display = 'none';
+                onDataReady();
+                
+            } catch (error) {
+                console.error("Gagal sinkronisasi data:", error);
+                const overlay = document.getElementById('loading-overlay');
+                if (overlay) overlay.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="font-size:32px;color:var(--color-berat)"></i><div class="loading-text" style="color:var(--color-berat)">Gagal memuat data. Periksa koneksi internet.</div>`;
+                onDataReady();
+            }
+        }
+
+        function renderDashboardAndTable() {
+            let berat = 0, sedang = 0, ringan = 0;
+            let belum = 0, proses = 0, sudah = 0;
+
+            // 1. Hitung Statistik Keseluruhan
+            dataRTLH.forEach(item => {
+                const normKerusakan = item.kerusakan.toLowerCase();
+                if (normKerusakan.includes('berat')) berat++;
+                else if (normKerusakan.includes('sedang')) sedang++;
+                else ringan++;
+
+                const normStatus = item.status_kerja.toLowerCase();
+                if (normStatus.includes('belum') || normStatus.includes('mulai')) belum++;
+                else if (normStatus.includes('sedang') || normStatus.includes('proses') || normStatus.includes('kerja')) proses++;
+                else if (normStatus.includes('sudah') || normStatus.includes('selesai')) sudah++;
+            });
+
+            document.getElementById('count-berat').innerText = berat;
+            document.getElementById('count-sedang').innerText = sedang;
+            document.getElementById('count-ringan').innerText = ringan;
+            
+            document.getElementById('status-count-belum').innerText = belum;
+            document.getElementById('status-count-sedang').innerText = proses;
+            document.getElementById('status-count-sudah').innerText = sudah;
+
+            // 2. LOGIKA BARU: Filter Data Tabular mencakup label normalisasi status agar sinkron sempurna
+            const query = document.getElementById('search-input') ? document.getElementById('search-input').value.toLowerCase() : "";
+            const filteredData = dataRTLH.filter(item => {
+                const normStatus = item.status_kerja.toLowerCase();
+                let labelStatusNorm = item.status_kerja;
+                if (normStatus.includes('belum') || normStatus.includes('mulai')) labelStatusNorm = 'belum dikerjakan';
+                else if (normStatus.includes('sedang') || normStatus.includes('proses') || normStatus.includes('kerja')) labelStatusNorm = 'sedang dikerjakan';
+                else if (normStatus.includes('sudah') || normStatus.includes('selesai')) labelStatusNorm = 'selesai dikerjakan';
+
+                const matchText = `${item.nama} ${item.nik} ${item.no_kk} ${item.desa} ${item.kecamatan} ${item.pondasi} ${item.kolom_balok} ${item.rangka_atap} ${item.penutup_atap} ${item.lantai} ${item.dinding} ${item.sanitasi} ${item.air_bersih} ${item.kerusakan} ${item.status_kerja} ${labelStatusNorm}`.toLowerCase();
+                return matchText.includes(query);
+            });
+
+            const totalRows = filteredData.length;
+            const totalPages = Math.ceil(totalRows / rowsPerPage) || 1;
+
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = Math.min(startIndex + rowsPerPage, totalRows);
+            const displayData = filteredData.slice(startIndex, endIndex);
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            displayData.forEach(item => {
+                const normKerusakan = item.kerusakan.toLowerCase();
+                const normStatus = item.status_kerja.toLowerCase();
+
+                let classKerusakan = 'ringan';
+                if (normKerusakan.includes('berat')) classKerusakan = 'berat';
+                else if (normKerusakan.includes('sedang')) classKerusakan = 'sedang';
+
+                let classStatus = 'b-belum', labelStatus = item.status_kerja;
+                if (normStatus.includes('belum') || normStatus.includes('mulai')) { classStatus = 'b-belum'; labelStatus = 'Belum Dikerjakan'; }
+                else if (normStatus.includes('sedang') || normStatus.includes('proses') || normStatus.includes('kerja')) { classStatus = 'b-proses'; labelStatus = 'Sedang Dikerjakan'; }
+                else if (normStatus.includes('sudah') || normStatus.includes('selesai')) { classStatus = 'b-sudah'; labelStatus = 'Selesai Dikerjakan'; }
+
+                const tr = document.createElement('tr');
+                tr.onclick = () => {
+                    switchPage('peta');
+                    if (map && !isNaN(item.lat) && !isNaN(item.lng) && item.lat !== 0) {
+                        map.setView([item.lat, item.lng], 16);
+                        markersGroup.eachLayer(layer => {
+                            if (layer.getLatLng().lat === item.lat && layer.getLatLng().lng === item.lng) {
+                                layer.openPopup();
+                            }
+                        });
+                    }
+                };
+
+                tr.innerHTML = `
+                    <td>${item.no}</td>
+                    <td style="font-weight:700; color:var(--text-main);">${item.nama}</td>
+                    <td>${item.nik}</td>
+                    <td>${item.no_kk}</td>
+                    <td>${item.desa}</td>
+                    <td>${item.kecamatan}</td>
+                    <td style="font-size:12px;">${item.pondasi}</td>
+                    <td style="font-size:12px;">${item.kolom_balok}</td>
+                    <td style="font-size:12px;">${item.rangka_atap}</td>
+                    <td style="font-size:12px;">${item.penutup_atap}</td>
+                    <td style="font-size:12px;">${item.lantai}</td>
+                    <td style="font-size:12px;">${item.dinding}</td>
+                    <td style="font-size:12px;">${item.sanitasi}</td>
+                    <td style="font-size:12px;">${item.air_bersih}</td>
+                    <td><span class="badge ${classKerusakan}">${item.kerusakan}</span></td>
+                    <td><span class="badge ${classStatus}">${labelStatus}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('total-rows').innerText = totalRows;
+            document.getElementById('page-start').innerText = totalRows === 0 ? 0 : startIndex + 1;
+            document.getElementById('page-end').innerText = endIndex;
+
+            document.getElementById('btn-prev').disabled = (currentPage === 1);
+            document.getElementById('btn-prev').style.opacity = (currentPage === 1) ? "0.4" : "1";
+            document.getElementById('btn-prev').style.cursor = (currentPage === 1) ? "not-allowed" : "pointer";
+
+            document.getElementById('btn-next').disabled = (currentPage === totalPages);
+            document.getElementById('btn-next').style.opacity = (currentPage === totalPages) ? "0.4" : "1";
+            document.getElementById('btn-next').style.cursor = (currentPage === totalPages) ? "not-allowed" : "pointer";
+        }
+
+        function filterTable() {
+            currentPage = 1;
+            renderDashboardAndTable();
+        }
+
+        function changePage(direction) {
+            currentPage += direction;
+            renderDashboardAndTable();
+        }
+
+        function filterByStatusBeranda(statusType) {
+            switchPage('data');
+            
+            const input = document.getElementById('search-input');
+            if (input) {
+                if (statusType === 'Belum Dikerjakan') {
+                    input.value = 'Belum Dikerjakan';
+                } else if (statusType === 'Sedang Dikerjakan') {
+                    input.value = 'Sedang Dikerjakan';
+                } else if (statusType === 'Selesai Dikerjakan') {
+                    input.value = 'Selesai Dikerjakan';
+                }
+                filterTable();
+            }
+        }
+
+        function initMap() {
+            if (map) return;
+
+            map = L.map('map').setView([-9.8600, 124.2800], 10);
+
+            const mapnik = L.tileLayer(
+                'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                { maxZoom: 19, attribution: '© OpenStreetMap' }
+            );
+
+            const googleNormal = L.tileLayer(
+                'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: 'Google Maps' }
+            );
+
+            const googleSatellite = L.tileLayer(
+                'https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+                { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: 'Google Satellite' }
+            );
+
+            const googleHybrid = L.tileLayer(
+                'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: 'Google Hybrid' }
+            );
+
+            const darkMap = L.tileLayer(
+                'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+                { maxZoom: 20, attribution: '© CARTO' }
+            );
+
+            const esriSatellite = L.tileLayer(
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                { maxZoom: 20, attribution: 'Tiles © Esri' }
+            );
+
+            const terrainMap = L.tileLayer(
+                'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+                { maxZoom: 17, attribution: '© OpenTopoMap' }
+            );
+
+            mapnik.addTo(map);
+
+            const baseMaps = {
+                "MapNik": mapnik,
+                "Google Normal": googleNormal,
+                "Google Satellite": googleSatellite,
+                "Google Hybrid": googleHybrid,
+                "Dark Mode": darkMap,
+                "Esri Satellite": esriSatellite,
+                "Terrain": terrainMap
+            };
+
+            L.control.layers(baseMaps).addTo(map);
+            markersGroup = L.layerGroup().addTo(map);
+            updateMapMarkers();
+        }
+
+        function updateMapMarkers() {
+            if (!markersGroup) return;
+            markersGroup.clearLayers();
+
+            const hexBerat = '#dc2626';
+            const hexSedang = '#d97706';
+            const hexRingan = '#16a34a';
+
+            dataRTLH.forEach((item, idx) => {
+                if (isNaN(item.lat) || isNaN(item.lng) || item.lat === 0 || item.lng === 0) return;
+
+                const normKerusakan = item.kerusakan.toLowerCase();
+                let markerColor = hexRingan;
+                if (normKerusakan.includes('berat')) markerColor = hexBerat;
+                else if (normKerusakan.includes('sedang')) markerColor = hexSedang;
+
+                const markerHtml = `
+                    <div style="
+                        background-color: ${markerColor};
+                        width: 14px;
+                        height: 14px;
+                        border-radius: 50%;
+                        border: 2px solid white;
+                        box-shadow: 0 0 4px rgba(0,0,0,0.4);
+                    "></div>
+                `;
+
+                const customIcon = L.divIcon({
+                    html: markerHtml,
+                    className: 'custom-marker',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+
+                let finalFotoUrl = item.foto;
+                if (!finalFotoUrl) {
+                    finalFotoUrl = 'https://placehold.co/600x400/e2e8f0/475569?text=Foto+Rumah+Belum+Ada';
+                }
+
+                // Simpan data item di window agar bisa diakses tombol popup
+                const popupKey = 'popupItem_' + idx;
+                window[popupKey] = { item, markerColor, fotoUrl: finalFotoUrl };
+
+                const popupContent = `
+                    <div class="popup-title">${item.nama}</div>
+                    <div class="popup-info-row">
+                        <span class="popup-info-label">Desa:</span>
+                        <span class="popup-info-value">${item.desa}</span>
+                    </div>
+                    <div class="popup-info-row">
+                        <span class="popup-info-label">Kecamatan:</span>
+                        <span class="popup-info-value">${item.kecamatan}</span>
+                    </div>
+                    <div class="popup-info-row">
+                        <span class="popup-info-label">Kerusakan:</span>
+                        <span class="popup-info-value" style="color:${markerColor}; font-weight:700;">${item.kerusakan}</span>
+                    </div>
+                    <div class="popup-info-row">
+                        <span class="popup-info-label">Progres:</span>
+                        <span class="popup-info-value" style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">${item.status_kerja}</span>
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:8px;">
+                        <button onclick="var d=window['popupItem_${idx}'];bukaDetailModal(d.item,d.markerColor,d.fotoUrl)" style="
+                            flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+                            border:1.5px solid var(--accent-primary); background:var(--accent-light);
+                            color:var(--accent-primary); padding:9px 10px; border-radius:10px;
+                            font-size:12px; font-weight:700; cursor:pointer;
+                        "><i class="fa-solid fa-list"></i> Detail</button>
+                        <a href="https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}" target="_blank" style="
+                            flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+                            text-decoration:none; background:var(--accent-primary);
+                            color:white; padding:9px 10px; border-radius:10px;
+                            font-size:12px; font-weight:700;
+                        "><i class="fa-solid fa-route"></i> Rute</a>
+                    </div>
+                `;
+
+                L.marker([item.lat, item.lng], { icon: customIcon })
+                 .bindPopup(popupContent)
+                 .addTo(markersGroup);
+            });
+        }
+
+        function switchPage(pageId) {
+            try {
+                document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+                document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+                document.querySelectorAll('.bottom-btn').forEach(el => el.classList.remove('active'));
+                
+                const target = document.getElementById(pageId + '-page');
+                if (!target) { console.warn('Page not found:', pageId); return; }
+                target.classList.add('active');
+
+                // Sync sidebar nav
+                document.querySelectorAll('button[data-page="' + pageId + '"]').forEach(function(btn) { btn.classList.add('active'); });
+
+                const sidebar = document.getElementById('mainSidebar');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    toggleSidebar();
+                }
+
+                if (pageId === 'peta') {
+                    if (map) setTimeout(function() { map.invalidateSize(); }, 250);
+                    else initMap();
+                }
+                if (pageId === 'album') {
+                    albumLoaded = false;
+                    renderAlbum();
+                }
+                if (pageId === 'survey') {
+                    setTimeout(function() {
+                        if (typeof cekKoneksiSurvey === 'function') cekKoneksiSurvey();
+                    }, 100);
+                }
+            } catch(e) {
+                console.error('switchPage error:', e);
+            }
+        }
+
+        
+        // ===================== DATA KECAMATAN & DESA =====================
+        const dataTTS = {
+            "Amanatun Selatan": ["Desa Lanu","Desa Sunu","Desa Toi","Desa Nifuleo","Desa Nunle'u","Desa Fatulunu","Desa Oenlasi","Desa Kuale'u","Desa Anin","Desa Fae","Desa Fenun","Desa Netutnana","Desa Kokoi"],
+            "Amanatun Utara": ["Desa Fotilo","Desa Nasi","Desa Snok","Desa Sono","Desa Fatu Oni","Desa Tumu","Desa Lilo","Desa Tauanas"],
+            "Amanuban Barat": ["Desa Nusa","Desa Haumenbaki","Desa Pusu","Desa Mnelalete","Desa Tubuhue","Desa Nule","Desa Tublopo"],
+            "Amanuban Selatan": ["Desa Batnun","Desa Pollo","Desa Kiubaat","Desa Linamnutu","Desa Noemuke","Desa Oebelo","Desa Oekiu","Desa Bena","Desa Mio","Desa Eno Neten"],
+            "Amanuban Tengah": ["Desa Tumu","Desa Nobi-Nobi","Kel. Niki-Niki","Desa Bone","Desa Oe'ekam","Desa TaEbesa","Desa Nakfunu","Desa Baki","Desa Noebesa","Desa Sopo","Desa Maunum Niki-niki"],
+            "Amanuban Timur": ["Desa Billa","Desa Pisan","Desa Telukh","Desa Sini","Desa Tli'u","Desa Oelet","Desa Oe'Ekam","Desa Mnelaanen","Desa Mauleum","Desa Nifukiu"],
+            "Batu Putih": ["Desa Hane","Desa Tuakole","Desa Benlutu","Desa Oebobo","Desa Tupan","Desa Oehela","Desa Boentuka"],
+            "Boking": ["Desa Boking","Desa Nano","Desa Sabun","Desa Meusin","Desa Baus","Desa Leonmani"],
+            "Fatukopa": ["Desa Besnam","Desa Nunfutu","Desa Fatukopa","Desa Taebone"],
+            "Fatumnasi": ["Desa Kuanoel","Desa Nenas","Desa Nuapin","Desa Fatumnasi"],
+            "Fautmolo": ["Desa Kaeneno","Desa Silu","Desa Nunuhkniti","Desa Oeleon"],
+            "Kie": ["Desa Fatu Ulan","Desa Boti","Desa Belle","Desa Tesiayofanu","Desa Oinlasi","Desa Oenai","Desa Falas","Desa Pilli","Desa Nekmesse","Desa Enonapi","Desa Napi"],
+            "Kok'baun": ["Desa Sapnala","Desa O'baki","Desa Niti","Desa Kol'oto","Desa Lotas","Desa Benahe"],
+            "Kolbano": ["Desa Noesiu","Desa Kolbano","Desa Pene Selatan","Desa Se'i","Desa Nununamat","Desa Oetuke","Desa Pana","Desa Oeleu","Desa Ofu","Desa Haunobenak","Desa Babuin"],
+            "Kot'olin": ["Desa Nunbena","Desa Panite","Desa Hoibeti","Desa Nualunat","Desa Bineno","Desa Fatuat","Desa Kot'olin","Desa O'obibi"],
+            "Kota Soe": ["Kel. Oebesa","Desa Nuemeto","Kel. Kota So'E","Desa Kuatae","Kel. Kobekamusa","Kel. Cendana","Kel. Taubneno","Kel. Nunumeu","Kel. Kota Baru","Kel. Kampung Baru","Kel. Oe Kefan","Kel. Nonohonis","Kel. Karangsiri"],
+            "Kualin": ["Desa Nunusunu","Desa Oni","Desa Tuafanu","Desa Kiufatu","Desa Toineke","Desa Kualin","Desa Tuapakas"],
+            "Kuanfatu": ["Desa Kelle","Desa Kuanfatu","Desa Kusi","Desa Kakan","Desa Basmuti","Desa Lasi","Desa Olais"],
+            "Kuatnana": ["Desa Enoneontes","Desa Tetaf","Desa Lakat","Desa Naukae","Desa Supul","Desa Tubmonas","Desa O'of"],
+            "Mollo Barat": ["Desa Salbait","Desa Bes'ana","Desa Koa","Desa Fatukoko","Desa Oeuban"],
+            "Mollo Selatan": ["Desa Tuasene","Desa Oinlasi","Desa Noinbila","Desa Biloto","Desa Kesetnana","Desa Bikekneno","Desa Bisene"],
+            "Mollo Tengah": ["Desa Nekemunifeto","Desa Binaus","Desa Pika","Desa Oelbubuk","Desa Oelekam","Desa Kuleu"],
+            "Mollo Utara": ["Desa Eonbesi","Desa Lelobatan","Desa O'besi","Desa Halme","Desa Bosen","Desa Netpala","Desa Ajaobaki","Desa Sebot","Desa Bijaepunu","Desa Leloboko","Desa Tunua","Desa Nefokoko","Desa Fatukoto"],
+            "Noebana": ["Desa Noebana","Desa Fatumnasi","Desa Mella","Desa Suni","Desa Fatutnana","Desa Oepliki","Desa Oe'ekam","Desa Oebaki","Desa Naip","Desa Teas"],
+            "Nunbena": ["Desa Nubena","Desa Taneotob","Desa Noebesi","Desa Li'ana"],
+            "Nunkolo": ["Desa Saenam","Desa Haumeni","Desa Nenoat","Desa Putun","Desa Hoineno","Desa Sahan","Desa Op","Desa Nunkolo","Desa Fat"],
+            "Oenino": ["Desa Hoi","Desa Niki-niki","Desa Pene Utara","Desa Noenoni","Desa Neke","Desa Oenino","Desa Abi"],
+            "Polen": ["Desa Oelnunuh","Desa Bijeli","Desa Mnesatbubuk","Desa Balu","Desa Konbaki","Desa Puna","Desa Usapimnasi","Desa Fatumnutu","Desa Loli","Desa Laob"],
+            "Santian": ["Desa Manufui","Desa Poli","Desa Nenotes","Desa Santian"],
+            "Tobu": ["Desa Tune","Desa Bonleu","Desa Tutem","Desa Tobu"],
+            "Toianas": ["Desa Oeleu","Desa Skinu","Desa Sanbet","Desa Bokong","Desa Tuataum","Desa Lobus","Desa Toinanas"],
+            "Fautmolo": ["Desa Kaeneno","Desa Silu","Desa Nunuhkniti","Desa Oeleon"]
+        };
+
+        // ===================== ADMIN & STORAGE =====================
+        // -------------------------------------------------------
+        // SETUP GOOGLE APPS SCRIPT (WAJIB DIISI ULANG jika belum):
+        // 1. Buka script.google.com → Proyek Baru
+        // 2. Ganti SEMUA isi editor dengan kode di bawah ini
+        // 3. Deploy → "New deployment" → tipe "Web app"
+        //    - Execute as: "Me (email anda)"
+        //    - Who has access: "ANYONE" (bukan "Anyone with Google account")
+        // 4. Klik Deploy, izinkan akses, salin URL
+        // 5. Tempelkan URL di GAS_URL di bawah (baris const GAS_URL = ...)
+        //
+        // PENTING: Setiap kali kode GAS diubah, buat "New deployment" baru
+        // (bukan "Manage deployments" edit), karena URL lama di-cache.
+        //
+        // ===== KODE APPS SCRIPT (copy-paste ke script.google.com) =====
+        // var SPREADSHEET_ID = "ID_SPREADSHEET_ANDA"; // Ganti dengan ID spreadsheet Anda
+        // var SHEET_NAME = "Album";
+        //
+        // function getSheet() {
+        //   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+        //   var sheet = ss.getSheetByName(SHEET_NAME);
+        //   if (!sheet) {
+        //     sheet = ss.insertSheet(SHEET_NAME);
+        //     sheet.appendRow(["key","title","url","type"]);
+        //   }
+        //   return sheet;
+        // }
+        //
+        // function doGet(e) {
+        //   var sheet = getSheet();
+        //   var rows = sheet.getDataRange().getValues();
+        //   var data = {};
+        //   for (var i = 1; i < rows.length; i++) {
+        //     var k = rows[i][0], t = rows[i][1], u = rows[i][2], tp = rows[i][3];
+        //     if (!k) continue;
+        //     if (!data[k]) data[k] = [];
+        //     data[k].push({title:t, url:u, type:tp});
+        //   }
+        //   var output = ContentService.createTextOutput(JSON.stringify(data));
+        //   output.setMimeType(ContentService.MimeType.JSON);
+        //   return output;
+        // }
+        //
+        // function doPost(e) {
+        //   try {
+        //     var p = JSON.parse(e.postData.contents);
+        //     var sheet = getSheet();
+        //     if (p.action === "add") {
+        //       sheet.appendRow([p.key, p.title, p.url, p.type]);
+        //     } else if (p.action === "delete") {
+        //       var rows = sheet.getDataRange().getValues();
+        //       var count = 0;
+        //       for (var i = 1; i < rows.length; i++) {
+        //         if (rows[i][0] === p.key) {
+        //           if (count === p.idx) { sheet.deleteRow(i + 1); break; }
+        //           count++;
+        //         }
+        //       }
+        //     }
+        //     return ContentService.createTextOutput("OK");
+        //   } catch(err) {
+        //     return ContentService.createTextOutput("ERROR: " + err.message);
+        //   }
+        // }
+        // ===== AKHIR KODE APPS SCRIPT =====
+        //
+        // Cara dapat ID Spreadsheet:
+        // Buka Google Sheets baru → lihat URL:
+        // docs.google.com/spreadsheets/d/[ID_INI]/edit
+        // Salin bagian [ID_INI] dan tempelkan di SPREADSHEET_ID di atas.
+        // -------------------------------------------------------
+
+        // TEMPELKAN URL APPS SCRIPT ANDA DI SINI:
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbzFJ9ZG9dB-EML3pVYq2xQSIOdol-D_wdrHmQFybYOwqIrePuE3cVAmA9p4BCp8Loiw/exec";
+
+        const ADMIN_PASSWORD = "simpatikella18";
+        let isAdminMode = false;
+        let albumData = {};  // { "Kecamatan|Desa": [{title, url, type}] }
+        let albumLoaded = false;
+
+        // ===================== STATUS GAS =====================
+        let gasLoadError = false;
+
+        function tampilkanStatusGAS(pesan, tipe) {
+            // tipe: 'error' | 'success' | 'info'
+            const container = document.getElementById('album-container');
+            if (!container) return;
+            const warna = tipe === 'error' ? '#fee2e2' : tipe === 'success' ? '#dcfce7' : '#dbeafe';
+            const warnaText = tipe === 'error' ? '#991b1b' : tipe === 'success' ? '#166534' : '#1e3a8a';
+            const icon = tipe === 'error' ? 'fa-circle-exclamation' : tipe === 'success' ? 'fa-circle-check' : 'fa-circle-info';
+            const existing = document.getElementById('gas-status-bar');
+            if (existing) existing.remove();
+            const bar = document.createElement('div');
+            bar.id = 'gas-status-bar';
+            bar.style.cssText = `background:${warna}; color:${warnaText}; border-radius:12px; padding:12px 16px; margin-bottom:16px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:10px;`;
+            bar.innerHTML = `<i class="fa-solid ${icon}"></i> ${pesan}`;
+            if (tipe === 'error') {
+                const reloadBtn = document.createElement('button');
+                reloadBtn.textContent = '↻ Coba Lagi';
+                reloadBtn.style.cssText = `margin-left:auto; background:${warnaText}; color:white; border:none; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit;`;
+                reloadBtn.onclick = () => { albumLoaded = false; gasLoadError = false; renderAlbum(); };
+                bar.appendChild(reloadBtn);
+            }
+            container.insertBefore(bar, container.firstChild);
+        }
+
+        async function loadAlbumData() {
+            // Mode tanpa GAS: pakai localStorage saja
+            if (!GAS_URL || GAS_URL.startsWith("GANTI")) {
+                try {
+                    const saved = localStorage.getItem('simpatik_album');
+                    if (saved) albumData = JSON.parse(saved);
+                } catch(e) { albumData = {}; }
+                albumLoaded = true;
+                return;
+            }
+
+            // Ambil dari GAS dengan cache-busting agar tidak stale
+            const urlDenganTimestamp = GAS_URL + (GAS_URL.includes('?') ? '&' : '?') + '_t=' + Date.now();
+            let berhasil = false;
+
+            for (let percobaan = 1; percobaan <= 3; percobaan++) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 10000); // 10 detik timeout
+                    const res = await fetch(urlDenganTimestamp, {
+                        method: 'GET',
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeout);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    albumData = (data && typeof data === 'object') ? data : {};
+                    // Simpan ke localStorage sebagai cache sementara
+                    try { localStorage.setItem('simpatik_album_cache', JSON.stringify(albumData)); } catch(e) {}
+                    berhasil = true;
+                    gasLoadError = false;
+                    break;
+                } catch(e) {
+                    console.warn(`Percobaan ${percobaan} gagal load GAS:`, e.message);
+                    if (percobaan < 3) await new Promise(r => setTimeout(r, 1000 * percobaan));
+                }
+            }
+
+            if (!berhasil) {
+                console.warn("Semua percobaan gagal. Menggunakan cache lokal.");
+                gasLoadError = true;
+                // Gunakan cache dari sesi sebelumnya jika ada
+                try {
+                    const cache = localStorage.getItem('simpatik_album_cache');
+                    if (cache) {
+                        albumData = JSON.parse(cache);
+                        console.info("Data dimuat dari cache lokal.");
+                    } else {
+                        albumData = {};
+                    }
+                } catch(e2) { albumData = {}; }
+            }
+
+            albumLoaded = true;
+        }
+
+        async function saveAlbumData() {
+            // Simpan cache lokal (bukan sumber utama, hanya backup)
+            try { localStorage.setItem('simpatik_album_cache', JSON.stringify(albumData)); } catch(e) {}
+        }
+
+        async function addPetaToGAS(key, title, url, type) {
+            if (!GAS_URL || GAS_URL.startsWith("GANTI")) {
+                if (!albumData[key]) albumData[key] = [];
+                albumData[key].push({ title, url, type });
+                saveAlbumData();
+                return;
+            }
+
+            // Optimistic update di memory
+            if (!albumData[key]) albumData[key] = [];
+            albumData[key].push({ title, url, type });
+            saveAlbumData();
+
+            // Kirim ke GAS (sumber data permanen)
+            let berhasil = false;
+            for (let percobaan = 1; percobaan <= 3; percobaan++) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 15000);
+                    const res = await fetch(GAS_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'add', key, title, url, type }),
+                        headers: { 'Content-Type': 'text/plain' },
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeout);
+                    const teks = await res.text();
+                    if (teks === 'OK' || res.ok) { berhasil = true; break; }
+                    throw new Error('Respons: ' + teks);
+                } catch(e) {
+                    console.warn(`Percobaan ${percobaan} gagal simpan GAS:`, e.message);
+                    if (percobaan < 3) await new Promise(r => setTimeout(r, 1000 * percobaan));
+                }
+            }
+
+            if (!berhasil) {
+                alert('⚠️ Peringatan: Data berhasil ditampilkan sementara di browser ini, namun GAGAL disimpan permanen ke server (GAS tidak merespons). Pastikan koneksi internet stabil dan coba upload ulang.');
+            } else {
+                // Reload data dari GAS untuk memastikan konsistensi
+                albumLoaded = false;
+            }
+        }
+
+        async function deletePetaFromGAS(key, idx) {
+            if (!GAS_URL || GAS_URL.startsWith("GANTI")) {
+                if (albumData[key]) albumData[key].splice(idx, 1);
+                saveAlbumData();
+                return;
+            }
+            if (albumData[key]) albumData[key].splice(idx, 1);
+            saveAlbumData();
+            let berhasil = false;
+            for (let percobaan = 1; percobaan <= 3; percobaan++) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 15000);
+                    const res = await fetch(GAS_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'delete', key, idx }),
+                        headers: { 'Content-Type': 'text/plain' },
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeout);
+                    const teks = await res.text();
+                    if (teks === 'OK' || res.ok) { berhasil = true; break; }
+                } catch(e) {
+                    console.warn(`Percobaan ${percobaan} gagal hapus GAS:`, e.message);
+                    if (percobaan < 3) await new Promise(r => setTimeout(r, 1000 * percobaan));
+                }
+            }
+            if (!berhasil) {
+                alert('⚠️ Data dihapus dari tampilan sementara, namun gagal sinkronisasi ke server. Data mungkin akan muncul kembali saat refresh.');
+            } else {
+                albumLoaded = false;
+            }
+        }
+
+        function updateSurveyLock() {
+            const overlay = document.getElementById('survey-lock-overlay');
+            if (!overlay) return;
+            overlay.style.display = isAdminMode ? 'none' : 'flex';
+        }
+
+        function bukaPasswordAdmin() {
+            document.getElementById('admin-modal').style.display = 'flex';
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('admin-pw-error').style.display = 'none';
+            setTimeout(function() { document.getElementById('admin-password-input').focus(); }, 100);
+        }
+
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                document.body.classList.remove('admin-mode-on');
+                document.getElementById('admin-lock-icon').className = 'fa-solid fa-lock';
+                document.getElementById('admin-btn-label').textContent = 'Mode Admin';
+                albumLoaded = true;
+                renderAlbum();
+                updateSurveyLock();
+                // Jika sedang di halaman survey, kembali ke beranda
+                const surveyPage = document.getElementById('survey-page');
+                if (surveyPage && surveyPage.classList.contains('active')) {
+                    switchPage('beranda');
+                }
+            } else {
+                document.getElementById('admin-modal').style.display = 'flex';
+                document.getElementById('admin-password-input').value = '';
+                document.getElementById('admin-pw-error').style.display = 'none';
+                setTimeout(function() { document.getElementById('admin-password-input').focus(); }, 100);
+            }
+        }
+
+        function checkAdminPassword() {
+            const pw = document.getElementById('admin-password-input').value;
+            if (pw === ADMIN_PASSWORD) {
+                isAdminMode = true;
+                document.body.classList.add('admin-mode-on');
+                document.getElementById('admin-lock-icon').className = 'fa-solid fa-lock-open';
+                document.getElementById('admin-btn-label').innerHTML = 'Mode Admin <span class="admin-badge">AKTIF</span>';
+                document.getElementById('admin-modal').style.display = 'none';
+                albumLoaded = true;
+                renderAlbum();
+                updateSurveyLock();
+            } else {
+                document.getElementById('admin-pw-error').style.display = 'block';
+                document.getElementById('admin-password-input').focus();
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').style.display = 'none';
+        }
+
+        // ===================== ALBUM RENDER =====================
+        let currentUploadKec = '';
+        let currentUploadDesa = '';
+        let selectedFileData = null;
+
+        async function renderAlbum(filterText = '') {
+            if (!albumLoaded) {
+                const container = document.getElementById('album-container');
+                if (container) container.innerHTML = '<div style="text-align:center;padding:48px;color:var(--text-muted);"><div class="loading-spinner" style="margin:0 auto 12px;"></div>Memuat data album dari server...</div>';
+                await loadAlbumData();
+            }
+            const container = document.getElementById('album-container');
+            if (!container) return;
+            container.innerHTML = '';
+            // Tampilkan status GAS
+            if (gasLoadError) {
+                tampilkanStatusGAS('Gagal terhubung ke server penyimpanan (GAS). Data yang ditampilkan mungkin tidak terbaru. Klik "Coba Lagi" untuk memuat ulang.', 'error');
+            }
+
+            const kecList = Object.keys(dataTTS).sort();
+            let anyVisible = false;
+
+            kecList.forEach(kec => {
+                const desaList = dataTTS[kec];
+                const query = filterText.toLowerCase();
+
+                // Filter check
+                const kecMatch = kec.toLowerCase().includes(query);
+                const visibleDesas = desaList.filter(d => kecMatch || d.toLowerCase().includes(query));
+                if (query && visibleDesas.length === 0) return;
+
+                anyVisible = true;
+                const totalPeta = visibleDesas.reduce((sum, d) => {
+                    const key = kec + '|' + d;
+                    return sum + (albumData[key] ? albumData[key].length : 0);
+                }, 0);
+
+                const kecDiv = document.createElement('div');
+                kecDiv.className = 'kec-card';
+                kecDiv.innerHTML = `
+                    <div class="kec-header" onclick="toggleKec(this)">
+                        <div class="kec-header-left">
+                            <div class="kec-icon"><i class="fa-solid fa-map"></i></div>
+                            <div>
+                                <div class="kec-name">Kec. ${kec}</div>
+                                <div class="kec-meta">${visibleDesas.length} desa/kel &nbsp;·&nbsp; ${totalPeta} peta</div>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down kec-chevron"></i>
+                    </div>
+                    <div class="kec-body">
+                        <div class="desa-grid">
+                            ${visibleDesas.map(desa => {
+                                const key = kec + '|' + desa;
+                                const count = albumData[key] ? albumData[key].length : 0;
+                                return `<div class="desa-card" onclick="openDesaPanel('${kec.replace(/'/g,"\\'")}', '${desa.replace(/'/g,"\\'")}')">
+                                    <div class="desa-card-name">${desa}</div>
+                                    <div class="desa-card-count"><i class="fa-solid fa-image" style="margin-right:4px;"></i>${count} peta tersimpan</div>
+                                    ${count > 0 ? '<span class="desa-card-badge">'+count+'</span>' : ''}
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(kecDiv);
+            });
+
+            if (!anyVisible) {
+                container.innerHTML = '<div style="text-align:center; padding:48px; color:var(--text-muted);"><i class="fa-solid fa-magnifying-glass" style="font-size:32px; margin-bottom:12px; display:block; opacity:0.3;"></i>Tidak ditemukan hasil pencarian.</div>';
+            }
+        }
+
+        function toggleKec(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.kec-chevron');
+            body.classList.toggle('open');
+            chevron.classList.toggle('open');
+        }
+
+        function filterAlbum() {
+            const q = document.getElementById('album-search').value;
+            renderAlbum(q);
+            // Auto-expand when searching
+            if (q) {
+                document.querySelectorAll('.kec-body').forEach(b => b.classList.add('open'));
+                document.querySelectorAll('.kec-chevron').forEach(c => c.classList.add('open'));
+            }
+        }
+
+        // ===================== DESA PANEL (inline expand) =====================
+        let activePanelKey = null;
+
+        function openDesaPanel(kec, desa) {
+            const key = kec + '|' + desa;
+            const items = albumData[key] || [];
+
+            // Find the desa-card clicked and show inline panel
+            // Instead: open a bottom-sheet style panel in album page
+            const existing = document.getElementById('desa-panel');
+            if (existing) existing.remove();
+
+            const panel = document.createElement('div');
+            panel.id = 'desa-panel';
+            panel.style.cssText = 'position:fixed; bottom:0; left:0; width:100%; background:var(--bg-card); border-top:1px solid var(--border-color); border-radius:20px 20px 0 0; padding:24px; z-index:1500; box-shadow:0 -10px 40px rgba(0,0,0,0.1); max-height:70vh; overflow-y:auto; transition: transform 0.3s ease;';
+
+            panel.innerHTML = `
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                    <div>
+                        <div style="font-size:15px; font-weight:800; color:var(--text-main);">${desa}</div>
+                        <div style="font-size:12px; color:var(--text-muted); font-weight:600;">Kec. ${kec}</div>
+                    </div>
+                    <button onclick="closePanelDesa()" style="background:var(--bg-hover); border:none; border-radius:10px; width:36px; height:36px; cursor:pointer; font-size:16px; color:var(--text-muted);">&times;</button>
+                </div>
+                <div id="panel-peta-grid" class="desa-peta-grid"></div>
+                <button class="btn-add-peta" onclick="openUploadModal('${kec.replace(/'/g,"\\'")}','${desa.replace(/'/g,"\\'")}')">
+                    <i class="fa-solid fa-plus"></i> Tambah Peta
+                </button>
+                ${!isAdminMode && items.length === 0 ? '<div class="empty-desa"><i class="fa-solid fa-map" style="font-size:28px; opacity:0.2; display:block; margin-bottom:8px;"></i>Belum ada peta untuk desa ini.</div>' : ''}
+            `;
+
+            document.body.appendChild(panel);
+            renderDesaPeta(key, kec, desa);
+
+            // Overlay
+            const overlay = document.createElement('div');
+            overlay.id = 'panel-overlay';
+            overlay.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.3); z-index:1499;';
+            overlay.addEventListener('mousedown', function(e) {
+                // Tutup panel hanya jika klik langsung di overlay (bukan di dalam panel)
+                const panelEl = document.getElementById('desa-panel');
+                if (panelEl && panelEl.contains(e.target)) return;
+                closePanelDesa();
+            });
+            document.body.appendChild(overlay);
+        }
+
+        function closePanelDesa() {
+            const p = document.getElementById('desa-panel');
+            const o = document.getElementById('panel-overlay');
+            if (p) p.remove();
+            if (o) o.remove();
+        }
+
+        function renderDesaPeta(key, kec, desa) {
+            const grid = document.getElementById('panel-peta-grid');
+            if (!grid) return;
+            const items = albumData[key] || [];
+            grid.innerHTML = '';
+
+            if (items.length === 0) {
+                grid.innerHTML = isAdminMode
+                    ? '<div class="empty-desa" style="grid-column:1/-1;"><i class="fa-solid fa-plus-circle" style="font-size:28px; opacity:0.2; display:block; margin-bottom:8px;"></i>Klik Tambah Peta untuk upload.</div>'
+                    : '<div class="empty-desa" style="grid-column:1/-1;"><i class="fa-solid fa-map" style="font-size:28px; opacity:0.2; display:block; margin-bottom:8px;"></i>Belum ada peta.</div>';
+                return;
+            }
+
+            items.forEach(function(item, idx) {
+                const thumb = document.createElement('div');
+                thumb.className = 'peta-thumb';
+
+                const isPDF = item.type === 'pdf' || (item.url && item.url.toLowerCase().includes('.pdf'));
+                const imgSrc = isPDF ? 'https://placehold.co/320x200/dbeafe/1e3a8a?text=PDF' : convertToDirectUrl(item.url);
+
+                // Wrap image in a clickable div so it doesn't interfere with del button
+                const imgWrap = document.createElement('div');
+                imgWrap.style.cssText = 'cursor:pointer;';
+                (function(u, t, tp, n) {
+                    imgWrap.onclick = function(e) { viewPeta(u, t || ('Peta ' + n), tp); };
+                })(item.url, item.title, item.type, idx + 1);
+
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.alt = item.title || 'Peta';
+                img.style.cssText = 'pointer-events:none;';
+                img.onerror = function() { this.src = 'https://placehold.co/320x200/f1f5f9/94a3b8?text=Peta'; };
+
+                imgWrap.appendChild(img);
+
+                const info = document.createElement('div');
+                info.className = 'peta-thumb-info';
+                info.style.cssText = 'display:flex; align-items:center; justify-content:space-between; position:relative; z-index:100;';
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'peta-thumb-title';
+                titleSpan.textContent = item.title || ('Peta ' + (idx + 1));
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'peta-thumb-del';
+                delBtn.title = 'Hapus peta ini';
+                delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+
+                // Gunakan closure terpisah dan ikat langsung ke nilai saat ini
+                const capturedKey = key;
+                const capturedIdx = idx;
+                const capturedKec = kec;
+                const capturedDesa = desa;
+
+                // Handler hapus — gunakan mousedown+touchstart agar lebih cepat dari panel-overlay
+                function doHapus(e) {
+                    e.stopImmediatePropagation();
+                    e.stopPropagation();
+                    e.preventDefault();
+                    hapusPeta(capturedKey, capturedIdx, capturedKec, capturedDesa);
+                }
+                delBtn.addEventListener('mousedown', doHapus, true);
+                delBtn.addEventListener('touchstart', doHapus, { capture: true, passive: false });
+                delBtn.addEventListener('click', function(e) {
+                    e.stopImmediatePropagation();
+                    e.stopPropagation();
+                    e.preventDefault();
+                }, true);
+
+                info.appendChild(titleSpan);
+                info.appendChild(delBtn);
+                thumb.appendChild(imgWrap);
+                thumb.appendChild(info);
+                grid.appendChild(thumb);
+            });
+        }
+
+        function convertToDirectUrl(url) {
+            if (!url) return '';
+            // Convert Google Drive share link to direct view
+            const matchId = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (matchId) {
+                return 'https://drive.google.com/thumbnail?id=' + matchId[1] + '&sz=w400';
+            }
+            return url;
+        }
+
+        function viewPeta(url, title, type) {
+            const modal = document.getElementById('view-modal');
+            const content = document.getElementById('view-modal-content');
+            document.getElementById('view-modal-title').textContent = title;
+
+            const isPDF = type === 'pdf' || url.toLowerCase().includes('.pdf');
+            const matchId = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+
+            if (isPDF && matchId) {
+                content.innerHTML = `<iframe src="https://drive.google.com/file/d/${matchId[1]}/preview" style="width:100%; height:75vh; border:none;" allowfullscreen></iframe>`;
+            } else if (isPDF) {
+                content.innerHTML = `<iframe src="${url}" style="width:100%; height:75vh; border:none;"></iframe>`;
+            } else {
+                const directUrl = matchId ? `https://drive.google.com/uc?export=view&id=${matchId[1]}` : url;
+                content.innerHTML = `<img src="${directUrl}" style="max-width:100%; max-height:75vh; object-fit:contain; border-radius:12px;" onerror="this.src='https://placehold.co/600x400/f1f5f9/94a3b8?text=Gagal+Memuat'">`;
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closeViewModal() {
+            document.getElementById('view-modal').style.display = 'none';
+            document.getElementById('view-modal-content').innerHTML = '';
+        }
+
+        // ===================== MODAL KONFIRMASI HAPUS =====================
+        let _hapusPendingKey = null;
+        let _hapusPendingIdx = null;
+        let _hapusPendingKec = null;
+        let _hapusPendingDesa = null;
+
+        function hapusPeta(key, idx, kec, desa) {
+            _hapusPendingKey = key;
+            _hapusPendingIdx = idx;
+            _hapusPendingKec = kec;
+            _hapusPendingDesa = desa;
+
+            const modal = document.getElementById('hapus-modal');
+            modal.style.display = 'flex';
+
+            const confirmBtn = document.getElementById('hapus-confirm-btn');
+            // Pasang handler baru setiap kali (clone untuk hindari duplikasi listener)
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+            newBtn.addEventListener('click', async function() {
+                tutupHapusModal();
+                if (_hapusPendingKey !== null && albumData[_hapusPendingKey]) {
+                    const parts = _hapusPendingKey.split('|');
+                    const k = _hapusPendingKec || parts[0];
+                    const d = _hapusPendingDesa || parts[1];
+                    await deletePetaFromGAS(_hapusPendingKey, _hapusPendingIdx);
+                    renderDesaPeta(_hapusPendingKey, k, d);
+                    const searchEl = document.getElementById('album-search');
+                    albumLoaded = true; // data sudah di memory, skip reload
+                    renderAlbum(searchEl ? searchEl.value : '');
+                }
+            });
+        }
+
+        function tutupHapusModal() {
+            document.getElementById('hapus-modal').style.display = 'none';
+        }
+
+        // ===================== UPLOAD MODAL =====================
+        function openUploadModal(kec, desa) {
+            currentUploadKec = kec;
+            currentUploadDesa = desa;
+            selectedFileData = null;
+
+            // Populate selects
+            const kecSel = document.getElementById('upload-kecamatan');
+            const desaSel = document.getElementById('upload-desa');
+            kecSel.innerHTML = Object.keys(dataTTS).sort().map(k => `<option value="${k}" ${k===kec?'selected':''}>${k}</option>`).join('');
+            populateUploadDesa();
+            desaSel.value = desa;
+
+            document.getElementById('upload-title').value = '';
+            document.getElementById('file-preview').style.display = 'none';
+            document.getElementById('file-preview').innerHTML = '';
+            document.getElementById('upload-info').style.display = 'none';
+            document.getElementById('gdrive-link-section').style.display = 'none';
+            document.getElementById('drop-zone').style.display = 'block';
+            document.getElementById('upload-modal').style.display = 'flex';
+        }
+
+        function populateUploadDesa() {
+            const kec = document.getElementById('upload-kecamatan').value;
+            const desaSel = document.getElementById('upload-desa');
+            const desas = dataTTS[kec] || [];
+            desaSel.innerHTML = desas.map(d => `<option value="${d}">${d}</option>`).join('');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal').style.display = 'none';
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            const dz = document.getElementById('drop-zone');
+            dz.style.borderColor = 'var(--border-color)';
+            dz.style.background = '#f8fafc';
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        }
+
+        function processFile(file) {
+            const maxSize = 10 * 1024 * 1024;
+            if (file.size > maxSize) {
+                alert('File terlalu besar. Maksimal 10MB.');
+                return;
+            }
+
+            const isPDF = file.type === 'application/pdf';
+            const isImage = file.type.startsWith('image/');
+
+            if (!isPDF && !isImage) {
+                alert('Format tidak didukung. Gunakan JPEG, PNG, atau PDF.');
+                return;
+            }
+
+            // Show info and gdrive link section
+            document.getElementById('upload-info').style.display = 'block';
+            document.getElementById('gdrive-link-section').style.display = 'block';
+
+            const preview = document.getElementById('file-preview');
+            preview.style.display = 'block';
+
+            if (isImage) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.innerHTML = `<div style="background:#f1f5f9; border-radius:10px; overflow:hidden; border:1px solid var(--border-color);">
+                        <img src="${e.target.result}" style="width:100%; height:120px; object-fit:cover; display:block;">
+                        <div style="padding:8px 12px; font-size:12px; font-weight:600; color:var(--text-muted);">${file.name}</div>
+                    </div>`;
+                    selectedFileData = { type: 'image', name: file.name };
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerHTML = `<div style="background:#dbeafe; border-radius:10px; padding:12px; border:1px solid #bfdbfe; display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-file-pdf" style="color:var(--accent-primary); font-size:20px;"></i>
+                    <span style="font-size:12px; font-weight:600; color:var(--accent-primary);">${file.name}</span>
+                </div>`;
+                selectedFileData = { type: 'pdf', name: file.name };
+            }
+        }
+
+        function simpanPeta() {
+            const kec = document.getElementById('upload-kecamatan').value;
+            const desa = document.getElementById('upload-desa').value;
+            const title = document.getElementById('upload-title').value.trim() || ('Peta ' + desa);
+            const gdriveLink = document.getElementById('gdrive-link-input').value.trim();
+
+            if (!gdriveLink) {
+                // If no file selected, ask for direct URL
+                const url = prompt('Masukkan URL langsung gambar peta (Google Drive / URL publik):');
+                if (!url) return;
+                savePetaEntry(kec, desa, title, url, 'image');
+                return;
+            }
+
+            const type = selectedFileData ? selectedFileData.type : (gdriveLink.toLowerCase().includes('.pdf') ? 'pdf' : 'image');
+            savePetaEntry(kec, desa, title, gdriveLink, type);
+        }
+
+        async function savePetaEntry(kec, desa, title, url, type) {
+            const key = kec + '|' + desa;
+            await addPetaToGAS(key, title, url, type);
+            closeUploadModal();
+            closePanelDesa();
+            renderAlbum(document.getElementById('album-search') ? document.getElementById('album-search').value : '');
+            // Reopen panel
+            setTimeout(() => openDesaPanel(kec, desa), 100);
+        }
+
+
+        
+        // ===================== INTRO LOADING SCREEN =====================
+        (function initIntro() {
+            // Generate particles
+            const container = document.getElementById('intro-particles');
+            if (!container) return;
+            const sizes = [20, 30, 40, 50, 60, 80, 100];
+            const count = 18;
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'intro-particle';
+                const size = sizes[Math.floor(Math.random() * sizes.length)];
+                const left = Math.random() * 100;
+                const delay = Math.random() * 4;
+                const duration = 5 + Math.random() * 8;
+                p.style.cssText = `width:${size}px; height:${size}px; left:${left}%; animation-duration:${duration}s; animation-delay:${delay}s;`;
+                container.appendChild(p);
+            }
+
+            // Status messages sequence
+            const messages = [
+                'Memuat sistem...',
+                'Sinkronisasi database RTLH...',
+                'Memuat peta interaktif...',
+                'Menyiapkan album desa...',
+                'Selesai!'
+            ];
+            const statusEl = document.getElementById('intro-status');
+            let msgIdx = 0;
+            const msgInterval = setInterval(() => {
+                msgIdx++;
+                if (msgIdx < messages.length && statusEl) {
+                    statusEl.style.opacity = '0';
+                    setTimeout(() => {
+                        statusEl.textContent = messages[msgIdx];
+                        statusEl.style.transition = 'opacity 0.4s';
+                        statusEl.style.opacity = '1';
+                    }, 200);
+                } else {
+                    clearInterval(msgInterval);
+                }
+            }, 560);
+        })();
+
+        function dismissIntro() {
+            const intro = document.getElementById('intro-screen');
+            if (!intro) return;
+            intro.classList.add('fade-out');
+            setTimeout(() => {
+                intro.style.display = 'none';
+            }, 700);
+        }
+
+        // Auto-dismiss after 3s OR when data is loaded (whichever is later)
+        let introMinDone = false;
+        let dataLoaded = false;
+        setTimeout(() => {
+            introMinDone = true;
+            if (dataLoaded) dismissIntro();
+        }, 3000);
+
+        function onDataReady() {
+            dataLoaded = true;
+            if (introMinDone) dismissIntro();
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            fetchSheetData();
+            initSurveyDropdowns();
+        });
+
+        // ===================== SURVEY PENDATAAN =====================
+        const SURVEY_GAS_URL = "https://script.google.com/macros/s/AKfycbzFJ9ZG9dB-EML3pVYq2xQSIOdol-D_wdrHmQFybYOwqIrePuE3cVAmA9p4BCp8Loiw/exec";
+        const OFFLINE_QUEUE_KEY = 'simpatik_survey_queue';
+
+        // Populate kecamatan dropdown saat DOM siap
+        function initSurveyDropdowns() {
+            const kecSel = document.getElementById('sv-kecamatan');
+            if (!kecSel) return;
+            Object.keys(dataTTS).sort().forEach(function(k) {
+                const opt = document.createElement('option');
+                opt.value = k; opt.textContent = k;
+                kecSel.appendChild(opt);
+            });
+        }
+
+        function surveyCascadeDesa() {
+            const kec = document.getElementById('sv-kecamatan').value;
+            const desaSel = document.getElementById('sv-desa');
+            desaSel.innerHTML = '<option value="">-- Pilih Desa --</option>';
+            if (kec && dataTTS[kec]) {
+                dataTTS[kec].forEach(function(d) {
+                    const opt = document.createElement('option');
+                    opt.value = d; opt.textContent = d;
+                    desaSel.appendChild(opt);
+                });
+            }
+        }
+
+        // Koneksi status check saat masuk halaman survey
+        async function cekKoneksiSurvey() {
+            const dot = document.getElementById('survey-koneksi-dot');
+            const label = document.getElementById('survey-koneksi-label');
+            if (!dot || !label) return;
+            dot.style.background = '#fbbf24';
+            label.textContent = 'Memeriksa...';
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(function() { controller.abort(); }, 6000);
+                await fetch(SURVEY_GAS_URL + '?ping=1&_t=' + Date.now(), { signal: controller.signal, mode: 'no-cors' });
+                clearTimeout(timer);
+                dot.style.background = '#16a34a';
+                label.textContent = 'Online — siap kirim';
+            } catch(e) {
+                dot.style.background = '#dc2626';
+                label.textContent = 'Offline — data disimpan lokal';
+            }
+            tampilkanAntrianOffline();
+        }
+
+        function tampilOfflineQueueWrap() {
+            const queue = getOfflineQueue();
+            const wrap = document.getElementById('survey-offline-queue-wrap');
+            const countLabel = document.getElementById('survey-queue-count-label');
+            if (!wrap || !countLabel) return;
+            if (queue.length > 0) {
+                wrap.style.display = 'block';
+                countLabel.textContent = queue.length + ' data menunggu sinkronisasi';
+            } else {
+                wrap.style.display = 'none';
+            }
+        }
+        function tampilkanAntrianOffline() { tampilOfflineQueueWrap(); }
+
+        function getOfflineQueue() {
+            try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); } catch(e) { return []; }
+        }
+        function saveOfflineQueue(q) {
+            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+        }
+
+        function showSurveyNotif(msg, tipe) {
+            const el = document.getElementById('survey-notif');
+            if (!el) return;
+            const colors = {
+                success: ['#dcfce7','#166534','fa-circle-check'],
+                error:   ['#fee2e2','#991b1b','fa-circle-exclamation'],
+                info:    ['#dbeafe','#1e3a8a','fa-circle-info'],
+                warning: ['#fffbeb','#92400e','fa-triangle-exclamation'],
+            };
+            const [bg, text, icon] = colors[tipe] || colors.info;
+            el.style.display = 'block';
+            el.style.cssText = `display:block; background:${bg}; color:${text}; border-radius:14px; padding:14px 18px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:10px; margin-bottom:20px;`;
+            el.innerHTML = `<i class="fa-solid ${icon}" style="font-size:16px;"></i> ${msg}`;
+            setTimeout(() => { if(el) el.style.display = 'none'; }, 6000);
+        }
+
+        function ambilLokasiGPS() {
+            const btn = document.getElementById('btn-gps');
+            const latInput = document.getElementById('sv-lat');
+            const lngInput = document.getElementById('sv-lng');
+
+            if (!navigator.geolocation) {
+                showSurveyNotif('Perangkat ini tidak mendukung GPS. Masukkan koordinat secara manual.', 'error');
+                return;
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil lokasi...';
+            btn.disabled = true;
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+
+                    latInput.value = lat;
+                    lngInput.value = lng;
+                    latInput.dispatchEvent(new Event('input'));
+                    lngInput.dispatchEvent(new Event('input'));
+
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> Koordinat Berhasil Diambil';
+                    btn.style.borderColor = '#16a34a';
+                    btn.style.color = '#16a34a';
+                    btn.disabled = false;
+
+                    showSurveyNotif('✅ Koordinat berhasil diambil: ' + lat + ', ' + lng, 'success');
+
+                    setTimeout(() => {
+                        btn.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Ambil Koordinat GPS Otomatis';
+                        btn.style.borderColor = 'var(--border-color)';
+                        btn.style.color = 'var(--accent-primary)';
+                    }, 3000);
+                },
+                (err) => {
+                    btn.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Ambil Koordinat GPS Otomatis';
+                    btn.disabled = false;
+
+                    // Jika ditolak/diblokir (termasuk iframe Google Sites), tampilkan tombol alternatif Google Maps
+                    if (err.code === 1 || err.code === 2) {
+                        const notifEl = document.getElementById('survey-notif');
+                        if (notifEl) {
+                            notifEl.style.display = 'flex';
+                            notifEl.style.cssText = 'display:flex; background:#fffbeb; color:#92400e; border-radius:14px; padding:14px 18px; font-size:13px; font-weight:600; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap;';
+                            notifEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="font-size:16px;flex-shrink:0;"></i>'
+                                + '<span style="flex:1;">GPS diblokir browser/platform ini. Gunakan Google Maps untuk ambil koordinat, lalu salin ke kolom Latitude & Longitude.</span>'
+                                + '<a href="https://maps.google.com" target="_blank" style="background:#1e3a8a;color:white;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;white-space:nowrap;flex-shrink:0;"><i class="fa-solid fa-map-location-dot"></i> Buka Google Maps</a>';
+                        }
+                    } else if (err.code === 3) {
+                        showSurveyNotif('Waktu habis saat mengambil lokasi. Pastikan GPS aktif dan coba lagi.', 'error');
+                    } else {
+                        showSurveyNotif('Gagal mendapatkan lokasi. Coba lagi atau isi manual.', 'error');
+                    }
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        }
+
+        // ===== UPLOAD FOTO =====
+        function hapusFotoSurvey() {
+            document.getElementById('foto-preview-img').src = '';
+            document.getElementById('foto-preview-wrap').style.display = 'none';
+            document.getElementById('sv-foto').value = '';
+            document.getElementById('foto-notif').style.display = 'none';
+            setFotoProgress(null);
+        }
+
+        function setFotoProgress(pct, label) {
+            const wrap = document.getElementById('foto-progress-wrap');
+            const bar  = document.getElementById('foto-progress-bar');
+            const txt  = document.getElementById('foto-progress-text');
+            if (pct === null) { wrap.style.display = 'none'; return; }
+            wrap.style.display = 'block';
+            bar.style.width = pct + '%';
+            txt.textContent = label || 'Mengupload foto...';
+        }
+
+        async function handleFotoSurvey(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            event.target.value = '';
+
+            const notif = document.getElementById('foto-notif');
+            notif.style.display = 'none';
+
+            if (file.size > 5 * 1024 * 1024) {
+                notif.style.display = 'flex';
+                notif.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Ukuran foto terlalu besar (maks 5MB).';
+                return;
+            }
+
+            // Tampil preview lokal dulu
+            const readerPreview = new FileReader();
+            readerPreview.onload = e => {
+                document.getElementById('foto-preview-img').src = e.target.result;
+                document.getElementById('foto-preview-wrap').style.display = 'block';
+            };
+            readerPreview.readAsDataURL(file);
+
+            setFotoProgress(15, 'Menyiapkan foto...');
+
+            try {
+                const base64 = await new Promise((resolve, reject) => {
+                    const r = new FileReader();
+                    r.onload = () => resolve(r.result.split(',')[1]);
+                    r.onerror = reject;
+                    r.readAsDataURL(file);
+                });
+
+                setFotoProgress(45, 'Mengupload ke Google Drive...');
+
+                const res = await fetch(SURVEY_GAS_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify({
+                        action:   'uploadFoto',
+                        base64:   base64,
+                        mimeType: file.type,
+                        fileName: 'RTLH_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+                    })
+                });
+
+                setFotoProgress(85, 'Menyimpan URL...');
+                const urlHasil = await res.text();
+
+                if (!urlHasil || urlHasil.startsWith('ERROR')) throw new Error(urlHasil || 'Gagal');
+
+                document.getElementById('sv-foto').value = urlHasil;
+                setFotoProgress(100, '✅ Foto berhasil diupload!');
+                setTimeout(() => setFotoProgress(null), 2500);
+
+            } catch (err) {
+                setFotoProgress(null);
+                notif.style.display = 'flex';
+                notif.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Gagal upload foto. URL bisa diisi manual. (' + err.message + ')';
+            }
+        }
+        // ===== AKHIR UPLOAD FOTO =====
+
+        function bacaFormSurvey() {
+            return {
+                nama:        document.getElementById('sv-nama').value.trim(),
+                nik:         document.getElementById('sv-nik').value.trim(),
+                no_kk:       document.getElementById('sv-kk').value.trim(),
+                desa:        document.getElementById('sv-desa').value,
+                kecamatan:   document.getElementById('sv-kecamatan').value,
+                pondasi:     document.getElementById('sv-pondasi').value,
+                kolom_balok: document.getElementById('sv-kolom').value,
+                rangka_atap: document.getElementById('sv-rangka').value,
+                penutup_atap:document.getElementById('sv-atap').value,
+                lantai:      document.getElementById('sv-lantai').value,
+                dinding:     document.getElementById('sv-dinding').value,
+                sanitasi:    document.getElementById('sv-sanitasi').value,
+                air_bersih:  document.getElementById('sv-air').value,
+                kerusakan:   document.getElementById('sv-kerusakan').value,
+                status_kerja:document.getElementById('sv-progres').value,
+                foto:        document.getElementById('sv-foto').value.trim(),
+                lat:         document.getElementById('sv-lat').value.trim(),
+                lng:         document.getElementById('sv-lng').value.trim(),
+            };
+        }
+
+        function validasiFormSurvey(data) {
+            const wajib = [
+                { key: 'nama',      id: 'sv-nama',      label: 'Nama Lengkap' },
+                { key: 'nik',       id: 'sv-nik',       label: 'NIK' },
+                { key: 'kecamatan', id: 'sv-kecamatan', label: 'Kecamatan' },
+                { key: 'desa',      id: 'sv-desa',      label: 'Desa/Kelurahan' },
+                { key: 'kerusakan', id: 'sv-kerusakan', label: 'Kategori Kerusakan' },
+            ];
+            document.querySelectorAll('.survey-input').forEach(el => el.classList.remove('error'));
+            let errors = [];
+            wajib.forEach(f => {
+                if (!data[f.key]) {
+                    document.getElementById(f.id).classList.add('error');
+                    errors.push(f.label);
+                }
+            });
+            if (errors.length > 0) {
+                showSurveyNotif('Wajib diisi: ' + errors.join(', '), 'error');
+                return false;
+            }
+            if (data.nik && !/^\d{16}$/.test(data.nik)) {
+                document.getElementById('sv-nik').classList.add('error');
+                showSurveyNotif('NIK harus 16 digit angka.', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function resetFormSurvey() {
+            ['sv-nama','sv-nik','sv-kk','sv-pondasi','sv-kolom','sv-rangka',
+             'sv-atap','sv-lantai','sv-dinding','sv-sanitasi','sv-air',
+             'sv-kerusakan','sv-foto','sv-lat','sv-lng'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.value = ''; el.classList.remove('error'); }
+            });
+            document.getElementById('sv-kecamatan').value = '';
+            document.getElementById('sv-progres').value = 'Belum Dikerjakan';
+            surveyCascadeDesa();
+            document.getElementById('survey-notif').style.display = 'none';
+            hapusFotoSurvey();
+        }
+
+        async function kirimKeGAS(data) {
+            const payload = {
+                action: 'addRTLH',
+                row: [
+                    data.nama, data.nik, data.no_kk, data.desa, data.kecamatan,
+                    data.pondasi, data.kolom_balok, data.rangka_atap, data.penutup_atap,
+                    data.lantai, data.dinding, data.sanitasi, data.air_bersih,
+                    data.kerusakan, data.status_kerja, data.foto,
+                    data.lat || '0', data.lng || '0'
+                ]
+            };
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 15000);
+            const res = await fetch(SURVEY_GAS_URL, {
+                method: 'POST',
+                signal: controller.signal,
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(payload)
+            });
+            clearTimeout(timer);
+            const text = await res.text();
+            if (!res.ok || (text && text.toUpperCase().startsWith('ERROR'))) {
+                throw new Error(text || 'Respons tidak valid dari server');
+            }
+            return text;
+        }
+
+        async function kirimDataSurvey() {
+            const data = bacaFormSurvey();
+            if (!validasiFormSurvey(data)) return;
+
+            const btn = document.getElementById('btn-kirim-survey');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
+
+            try {
+                await kirimKeGAS(data);
+                showSurveyNotif('✅ Data berhasil dikirim ke database!', 'success');
+                resetFormSurvey();
+                // Refresh data tabel
+                setTimeout(() => fetchSheetData(), 1500);
+            } catch(err) {
+                // Simpan offline
+                const queue = getOfflineQueue();
+                queue.push({ data, timestamp: new Date().toISOString() });
+                saveOfflineQueue(queue);
+                tampilOfflineQueueWrap();
+                showSurveyNotif('Tidak ada koneksi. Data disimpan offline dan akan dikirim otomatis saat online.', 'warning');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim Data Survey';
+            }
+        }
+
+        async function syncOfflineQueue() {
+            const queue = getOfflineQueue();
+            if (queue.length === 0) return;
+
+            const btn = document.getElementById('btn-sync-queue');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
+            btn.disabled = true;
+
+            let berhasil = 0;
+            let gagal = [];
+
+            for (const item of queue) {
+                try {
+                    await kirimKeGAS(item.data);
+                    berhasil++;
+                } catch(e) {
+                    gagal.push(item);
+                }
+            }
+
+            saveOfflineQueue(gagal);
+            tampilOfflineQueueWrap();
+
+            btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Sinkronkan Sekarang';
+            btn.disabled = false;
+
+            if (berhasil > 0 && gagal.length === 0) {
+                showSurveyNotif(`✅ ${berhasil} data berhasil disinkronkan ke database!`, 'success');
+                setTimeout(() => fetchSheetData(), 1500);
+            } else if (berhasil > 0) {
+                showSurveyNotif(`${berhasil} data terkirim. ${gagal.length} data gagal — coba lagi nanti.`, 'warning');
+            } else {
+                showSurveyNotif('Gagal sinkronisasi. Periksa koneksi internet Anda.', 'error');
+            }
+        }
+
+        // ===== PRINT FORMULIR KOSONG =====
+        function printFormulirKosong() {
+            const printWin = window.open('', '_blank', 'width=900,height=700');
+            printWin.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Formulir Pendataan RTLH - SIMPATIK</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: white; color: #000; font-size: 10pt; }
+
+  /* HEADER */
+  .print-header { display: flex; align-items: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; gap: 14px; }
+  .print-header-logo { width: 52px; height: 52px; border: 2px solid #1e3a8a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #1e3a8a; flex-shrink: 0; }
+  .print-header-title { flex: 1; }
+  .print-header-title h1 { font-size: 13pt; font-weight: 900; color: #1e3a8a; letter-spacing: 1px; }
+  .print-header-title p { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+  .print-header-right { text-align: right; font-size: 8pt; color: #64748b; line-height: 1.6; }
+  .print-header-right strong { color: #1e3a8a; }
+
+  /* SECTION */
+  .section { margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+  .section-title { background: #1e3a8a; color: white; font-weight: 800; font-size: 9pt; padding: 5px 10px; letter-spacing: 0.4px; }
+  .section-body { padding: 10px 12px; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 12px; }
+
+  /* FIELD */
+  .field { margin-bottom: 6px; }
+  .field label { display: block; font-size: 7.5pt; font-weight: 700; color: #334155; margin-bottom: 2px; }
+  .field label span.req { color: #dc2626; }
+  .field .line { border: none; border-bottom: 1px solid #94a3b8; height: 20px; width: 100%; display: block; background: transparent; }
+  .field .line-tall { border: 1px solid #94a3b8; border-radius: 3px; height: 28px; width: 100%; display: block; background: transparent; margin-top: 1px; }
+
+  /* CHECKBOX GROUPS */
+  .check-group { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; }
+  .check-item { display: flex; align-items: center; gap: 4px; font-size: 8pt; }
+  .check-box { width: 12px; height: 12px; border: 1.5px solid #475569; border-radius: 2px; flex-shrink: 0; display: inline-block; }
+
+  /* FOTO BOX */
+  .foto-box { border: 1.5px dashed #94a3b8; border-radius: 6px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #94a3b8; font-size: 8pt; }
+
+  /* KOORDINAT */
+  .coord-row { display: flex; gap: 16px; align-items: flex-end; }
+  .coord-row .field { flex: 1; }
+
+  /* SIGNATURE AREA */
+  .sign-area { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  .sign-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; }
+  .sign-box .sign-title { font-size: 8pt; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  .sign-box .sign-line { border-bottom: 1px solid #94a3b8; height: 50px; margin-bottom: 4px; }
+  .sign-box .sign-name { font-size: 7.5pt; color: #64748b; }
+
+  /* FOOTER */
+  .print-footer { margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .print-footer p { font-size: 7pt; color: #94a3b8; }
+
+  /* NOMOR FORMULIR */
+  .no-form-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .no-form-row label { font-size: 8pt; font-weight: 700; white-space: nowrap; color: #334155; }
+  .no-form-row .line { flex: 1; border: none; border-bottom: 1px solid #94a3b8; height: 18px; }
+  .no-form-row .date-field { display: flex; align-items: center; gap: 6px; }
+  .no-form-row .date-field label { white-space: nowrap; }
+
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PRINT BUTTON (hilang saat print) -->
+<div class="no-print" style="position:fixed;top:12px;right:16px;display:flex;gap:8px;z-index:999;">
+  <button onclick="window.print()" style="background:#1e3a8a;color:white;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;">
+    🖨️ Print / Simpan PDF
+  </button>
+  <button onclick="window.close()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">Tutup</button>
+</div>
+
+<!-- HEADER -->
+<div class="print-header">
+  <div class="print-header-logo">🏠</div>
+  <div class="print-header-title">
+    <h1>FORMULIR PENDATAAN RTLH</h1>
+    <p>Sistem Informasi Pemetaan dan Analitik Rumah Tidak Layak Huni (SIMPATIK)</p>
+    <p>Kabupaten Timor Tengah Selatan</p>
+  </div>
+  <div class="print-header-right">
+    <div><strong>No. Formulir</strong></div>
+    <div style="border-bottom:1px solid #94a3b8;width:120px;height:18px;margin-top:4px;"></div>
+    <div style="margin-top:6px;"><strong>Tanggal Survey</strong></div>
+    <div style="border-bottom:1px solid #94a3b8;width:120px;height:18px;margin-top:4px;"></div>
+  </div>
+</div>
+
+<!-- SEKSI 1: IDENTITAS PEMILIK -->
+<div class="section">
+  <div class="section-title">A. IDENTITAS PEMILIK RUMAH</div>
+  <div class="section-body">
+    <div class="grid-2">
+      <div class="field" style="grid-column:1/-1;">
+        <label>Nama Lengkap Kepala Keluarga <span class="req">*</span></label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>NIK (Nomor Induk Kependudukan) <span class="req">*</span></label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>No. Kartu Keluarga (KK)</label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>No. Telepon / HP</label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>Jumlah Anggota Keluarga</label>
+        <div class="line-tall"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEKSI 2: LOKASI -->
+<div class="section">
+  <div class="section-title">B. LOKASI RUMAH</div>
+  <div class="section-body">
+    <div class="grid-2">
+      <div class="field">
+        <label>Desa / Kelurahan <span class="req">*</span></label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>Kecamatan <span class="req">*</span></label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label>Alamat Lengkap (RT/RW, Dusun, dll.)</label>
+        <div class="line-tall"></div>
+      </div>
+    </div>
+    <div class="coord-row" style="margin-top:6px;">
+      <div class="field">
+        <label>Koordinat Latitude (GPS)</label>
+        <div class="line-tall"></div>
+      </div>
+      <div class="field">
+        <label>Koordinat Longitude (GPS)</label>
+        <div class="line-tall"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEKSI 3: KOMPONEN STRUKTUR -->
+<div class="section">
+  <div class="section-title">C. KOMPONEN STRUKTUR BANGUNAN</div>
+  <div class="section-body">
+    <div class="grid-3">
+      <div class="field">
+        <label>Pondasi</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Batu Kali</span>
+          <span class="check-item"><span class="check-box"></span> Beton</span>
+          <span class="check-item"><span class="check-box"></span> Kayu</span>
+          <span class="check-item"><span class="check-box"></span> Tidak Ada</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ______</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Kolom &amp; Balok</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Beton Bertulang</span>
+          <span class="check-item"><span class="check-box"></span> Kayu</span>
+          <span class="check-item"><span class="check-box"></span> Bambu</span>
+          <span class="check-item"><span class="check-box"></span> Tidak Ada</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ______</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Rangka Atap</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Baja Ringan</span>
+          <span class="check-item"><span class="check-box"></span> Kayu</span>
+          <span class="check-item"><span class="check-box"></span> Bambu</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ______</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEKSI 4: KOMPONEN NON-STRUKTUR -->
+<div class="section">
+  <div class="section-title">D. KOMPONEN NON-STRUKTUR</div>
+  <div class="section-body">
+    <div class="grid-3">
+      <div class="field">
+        <label>Penutup Atap</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Genteng</span>
+          <span class="check-item"><span class="check-box"></span> Seng/Metal</span>
+          <span class="check-item"><span class="check-box"></span> Asbes</span>
+          <span class="check-item"><span class="check-box"></span> Daun/Jerami</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ___</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Lantai</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Keramik/Ubin</span>
+          <span class="check-item"><span class="check-box"></span> Semen/Plester</span>
+          <span class="check-item"><span class="check-box"></span> Papan Kayu</span>
+          <span class="check-item"><span class="check-box"></span> Tanah</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ___</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Dinding</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Bata/Batako</span>
+          <span class="check-item"><span class="check-box"></span> Papan</span>
+          <span class="check-item"><span class="check-box"></span> Bambu</span>
+          <span class="check-item"><span class="check-box"></span> Gedek</span>
+          <span class="check-item"><span class="check-box"></span> Lainnya: ___</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Akses Sanitasi</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> Ada - Layak</span>
+          <span class="check-item"><span class="check-box"></span> Ada - Tidak Layak</span>
+          <span class="check-item"><span class="check-box"></span> Tidak Ada</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Sumber Air Bersih</label>
+        <div class="check-group">
+          <span class="check-item"><span class="check-box"></span> PDAM</span>
+          <span class="check-item"><span class="check-box"></span> Sumur Bor</span>
+          <span class="check-item"><span class="check-box"></span> Sumur Gali</span>
+          <span class="check-item"><span class="check-box"></span> Mata Air</span>
+          <span class="check-item"><span class="check-box"></span> Sungai</span>
+          <span class="check-item"><span class="check-box"></span> Tidak Ada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEKSI 5: PENILAIAN & FOTO -->
+<div class="grid-2" style="gap:10px;margin-bottom:10px;">
+  <div class="section" style="margin-bottom:0;">
+    <div class="section-title">E. PENILAIAN KERUSAKAN</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Kategori Kerusakan <span class="req">*</span></label>
+        <div class="check-group" style="gap:6px 18px; margin-top:6px;">
+          <span class="check-item" style="font-size:9pt;font-weight:700;">
+            <span class="check-box" style="border-color:#dc2626;width:14px;height:14px;"></span>
+            <span style="color:#dc2626;">Rusak Berat</span>
+          </span>
+          <span class="check-item" style="font-size:9pt;font-weight:700;">
+            <span class="check-box" style="border-color:#d97706;width:14px;height:14px;"></span>
+            <span style="color:#d97706;">Rusak Sedang</span>
+          </span>
+          <span class="check-item" style="font-size:9pt;font-weight:700;">
+            <span class="check-box" style="border-color:#16a34a;width:14px;height:14px;"></span>
+            <span style="color:#16a34a;">Rusak Ringan</span>
+          </span>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>Progres Penanganan</label>
+        <div class="check-group" style="gap:6px 14px; margin-top:6px;">
+          <span class="check-item"><span class="check-box"></span> Belum Dikerjakan</span>
+          <span class="check-item"><span class="check-box"></span> Sedang Dikerjakan</span>
+          <span class="check-item"><span class="check-box"></span> Selesai Dikerjakan</span>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>Catatan Tambahan</label>
+        <div style="border:1px solid #94a3b8;border-radius:3px;height:40px;width:100%;"></div>
+      </div>
+    </div>
+  </div>
+  <div class="section" style="margin-bottom:0;">
+    <div class="section-title">F. DOKUMENTASI FOTO</div>
+    <div class="section-body">
+      <div class="foto-box">
+        <span style="font-size:22pt;">📷</span>
+        <span style="font-weight:700;color:#64748b;">Tempel Foto Rumah di Sini</span>
+        <span style="font-size:7.5pt;">(Tampak Depan)</span>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <div class="foto-box" style="flex:1;height:60px;font-size:7pt;">
+          <span>📷 Tampak Samping</span>
+        </div>
+        <div class="foto-box" style="flex:1;height:60px;font-size:7pt;">
+          <span>📷 Interior</span>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label>Link Foto (Google Drive / URL)</label>
+        <div class="line-tall"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TANDA TANGAN -->
+<div class="sign-area">
+  <div class="sign-box">
+    <div class="sign-title">Pemilik Rumah / Kepala Keluarga</div>
+    <div class="sign-line"></div>
+    <div class="sign-name">Nama &amp; Tanda Tangan</div>
+  </div>
+  <div class="sign-box">
+    <div class="sign-title">Petugas Survey</div>
+    <div class="sign-line"></div>
+    <div class="sign-name">Nama, Jabatan &amp; Tanda Tangan</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="print-footer">
+  <p>SIMPATIK — Sistem Informasi Pemetaan dan Analitik RTLH | Kabupaten Timor Tengah Selatan</p>
+  <p>Formulir ini bersifat resmi. Harap diisi dengan lengkap dan benar.</p>
+</div>
+
+</body>
+</html>`);
+            printWin.document.close();
+        }
+
+        // Auto-sync saat halaman visible kembali (setelah dari background)
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && getOfflineQueue().length > 0) {
+                syncOfflineQueue();
+            }
+        });
+
+        // ===== DETAIL MODAL =====
+        function bukaDetailModal(item, markerColor, fotoUrl) {
+            const m = document.getElementById('detail-modal');
+
+            // Foto
+            m.querySelector('.detail-modal-foto').src = fotoUrl;
+            m.querySelector('.detail-modal-foto').onerror = function() {
+                this.src = 'https://placehold.co/600x400/fee2e2/dc2626?text=Gagal+Memuat+Gambar';
+            };
+
+            // Header
+            m.querySelector('.detail-modal-title').textContent = item.nama;
+            m.querySelector('.detail-modal-nik').textContent = 'NIK: ' + item.nik;
+
+            // Lokasi
+            m.querySelector('#dm-desa').textContent = item.desa || '-';
+            m.querySelector('#dm-kec').textContent = item.kecamatan || '-';
+
+            // Struktur
+            m.querySelector('#dm-pondasi').textContent = item.pondasi || '-';
+            m.querySelector('#dm-kolom').textContent = item.kolom_balok || '-';
+            m.querySelector('#dm-rangka').textContent = item.rangka_atap || '-';
+
+            // Non-Struktur
+            m.querySelector('#dm-atap').textContent = item.penutup_atap || '-';
+            m.querySelector('#dm-lantai').textContent = item.lantai || '-';
+            m.querySelector('#dm-dinding').textContent = item.dinding || '-';
+            m.querySelector('#dm-sanitasi').textContent = item.sanitasi || '-';
+            m.querySelector('#dm-air').textContent = item.air_bersih || '-';
+
+            // Kerusakan badge
+            const kBadge = m.querySelector('#dm-kerusakan');
+            kBadge.textContent = item.kerusakan || '-';
+            kBadge.style.color = markerColor;
+            kBadge.style.background = markerColor + '1a';
+
+            // Progres badge
+            m.querySelector('#dm-progres').textContent = item.status_kerja || '-';
+
+            // Rute link
+            m.querySelector('#dm-rute').href = `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`;
+
+            document.getElementById('detail-modal-overlay').classList.add('open');
+        }
+
+        function tutupDetailModal() {
+            document.getElementById('detail-modal-overlay').classList.remove('open');
+        }
+
+        document.getElementById('detail-modal-overlay').addEventListener('click', function(e) {
+            if (e.target === this) tutupDetailModal();
+        });
+
+        // ===================== SERVICE WORKER =====================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(function(reg) {
+                        console.log('[SIMPATIK] Service Worker terdaftar:', reg.scope);
+                    })
+                    .catch(function(err) {
+                        console.warn('[SIMPATIK] Service Worker gagal didaftarkan:', err);
+                    });
+            });
+        }
+    </script>
+
+    <!-- DETAIL MODAL -->
+    <div id="detail-modal-overlay">
+        <div id="detail-modal">
+            <div class="detail-modal-header">
+                <div>
+                    <div class="detail-modal-title"></div>
+                    <div class="detail-modal-nik"></div>
+                </div>
+                <button class="detail-modal-close" onclick="tutupDetailModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="detail-modal-body">
+                <img class="detail-modal-foto" src="" alt="Foto Rumah">
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Lokasi</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Desa/Kelurahan</span>
+                        <span class="detail-row-value" id="dm-desa"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Kecamatan</span>
+                        <span class="detail-row-value" id="dm-kec"></span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Komponen Struktur</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Pondasi</span>
+                        <span class="detail-row-value" id="dm-pondasi"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Kolom &amp; Balok</span>
+                        <span class="detail-row-value" id="dm-kolom"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Rangka Atap</span>
+                        <span class="detail-row-value" id="dm-rangka"></span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Komponen Non-Struktur</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Penutup Atap</span>
+                        <span class="detail-row-value" id="dm-atap"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Lantai</span>
+                        <span class="detail-row-value" id="dm-lantai"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Dinding</span>
+                        <span class="detail-row-value" id="dm-dinding"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Sanitasi</span>
+                        <span class="detail-row-value" id="dm-sanitasi"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Air Bersih</span>
+                        <span class="detail-row-value" id="dm-air"></span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Status</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Kategori Kerusakan</span>
+                        <span class="detail-row-value detail-kerusakan-badge" id="dm-kerusakan"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Progres</span>
+                        <span class="detail-row-value detail-progres-badge" id="dm-progres"></span>
+                    </div>
+                </div>
+
+                <a id="dm-rute" href="#" target="_blank" style="
+                    display:flex; align-items:center; justify-content:center;
+                    gap:8px; text-decoration:none;
+                    background:var(--accent-primary); color:white;
+                    padding:13px 14px; border-radius:12px;
+                    font-size:13px; font-weight:700;
+                ">
+                    <i class="fa-solid fa-route"></i> Rute ke Lokasi
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
